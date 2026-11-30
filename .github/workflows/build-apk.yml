@@ -20,17 +20,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Prepare Gradle Wrapper and Build APK
+      - name: Build Debug APK
         run: |
+          set -e
           cd android-app
           if [ ! -f gradlew ]; then
             gradle wrapper --gradle-version 8.7 --distribution-type bin
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Copy APK to standard name
         run: cp android-app/app/build/outputs/apk/debug/app-debug.apk ShanFlow-1.0.0.apk
