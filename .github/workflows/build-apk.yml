@@ -24,6 +24,15 @@ jobs:
         run: |
           set -e
           cd android-app
+          echo "=== Current Dir ==="
+          pwd
+          echo "=== Contents of android-app ==="
+          ls -la
+          echo "=== Contents of settings.gradle.kts ==="
+          cat settings.gradle.kts || true
+          echo "=== Contents of android-app/app ==="
+          ls -la app || true
+
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "sdk.dir=$SDK_DIR" > local.properties
           if [ ! -f gradlew ]; then
@@ -40,3 +49,4 @@ jobs:
         with:
           name: ShanFlow-APK
           path: ShanFlow-1.0.0.apk
+          
