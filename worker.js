@@ -19,8 +19,8 @@ const APP_META = {
   arch: "ARM64 / Universal",
   apkUrl:
     "https://github.com/Amanbhatti786/shanflow-portal/releases/latest/download/ShanFlow-1.0.0.apk",
-  whatsappNumber: "923000000000", // Apna WhatsApp number (bina + ke) lagayein
-  adminSecret: "CHANGE_THIS_ADMIN_SECRET", // Apni secret admin password key rakhein
+  whatsappNumber: "923033639664",
+  adminSecret: "Allah@12345",
 };
 
 export default {
