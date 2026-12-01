@@ -8,7 +8,7 @@ const APP_META = {
   brand: "ShanFlow",
   badgeText: "SF",
   publisher: "Shanora Digital Technology",
-  updatedAt: "2026-11-30",
+  updatedAt: "2026-12-01",
   tagline: "Smart Automation for TikTok & TikTok Lite Growth",
   description:
     "Grow your audience, save time, and run safe, human-paced workflows automatically. ShanFlow supports TikTok and TikTok Lite with configurable speed limits, cooldown guards, and device-bound license keys.",
@@ -110,219 +110,246 @@ const APP_META = {
   ],
 };
 
+function getKv(env) {
+  return env && env.LICENSES_KV ? env.LICENSES_KV : null;
+}
+
+async function kvGet(env, key) {
+  const kv = getKv(env);
+  if (!kv) return null;
+  return await kv.get(key);
+}
+
+async function kvPut(env, key, value) {
+  const kv = getKv(env);
+  if (!kv) return false;
+  await kv.put(key, value);
+  return true;
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
+    try {
+      const url = new URL(request.url);
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
 
-    // Public Config JSON (/config.json)
-    if (url.pathname === "/config.json") {
-      const downloads = parseInt(
-        (await env.LICENSES_KV.get("downloads_count")) || "0",
-        10
-      );
-      return jsonResponse({
-        brand: APP_META.brand,
-        publisher: APP_META.publisher,
-        version: APP_META.version,
-        build: APP_META.build,
-        fileName: APP_META.fileName,
-        fileSize: APP_META.fileSize,
-        minOs: APP_META.minOs,
-        arch: APP_META.arch,
-        sha256: APP_META.sha256,
-        downloadUrl: "/download",
-        downloads,
-        plans: APP_META.plans,
-        releases: APP_META.releases,
-      });
-    }
+      // Public Config JSON (/config.json)
+      if (url.pathname === "/config.json") {
+        const downloads = parseInt((await kvGet(env, "downloads_count")) || "0", 10);
+        return jsonResponse({
+          brand: APP_META.brand,
+          publisher: APP_META.publisher,
+          version: APP_META.version,
+          build: APP_META.build,
+          fileName: APP_META.fileName,
+          fileSize: APP_META.fileSize,
+          minOs: APP_META.minOs,
+          arch: APP_META.arch,
+          sha256: APP_META.sha256,
+          downloadUrl: "/download",
+          downloads,
+          plans: APP_META.plans,
+          releases: APP_META.releases,
+        });
+      }
 
-    // 1. Download Counter + Redirect (/download)
-    if (url.pathname === "/download" || url.pathname === "/download/shanflow") {
-      const current = parseInt(
-        (await env.LICENSES_KV.get("downloads_count")) || "0",
-        10
-      );
-      const nextCount = current + 1;
-      await env.LICENSES_KV.put("downloads_count", String(nextCount));
-      return Response.redirect(APP_META.apkUrl, 302);
-    }
+      // 1. Download Counter + Redirect (/download)
+      if (url.pathname === "/download" || url.pathname === "/download/shanflow") {
+        const current = parseInt((await kvGet(env, "downloads_count")) || "0", 10);
+        const nextCount = current + 1;
+        await kvPut(env, "downloads_count", String(nextCount));
+        return Response.redirect(APP_META.apkUrl, 302);
+      }
 
-    // 2. Stats API (/api/stats)
-    if (url.pathname === "/api/stats") {
-      const downloads = parseInt(
-        (await env.LICENSES_KV.get("downloads_count")) || "0",
-        10
-      );
-      return jsonResponse({
-        downloads,
-        version: APP_META.version,
-        build: APP_META.build,
-      });
-    }
+      // 2. Stats API (/api/stats)
+      if (url.pathname === "/api/stats") {
+        const downloads = parseInt((await kvGet(env, "downloads_count")) || "0", 10);
+        return jsonResponse({
+          downloads,
+          version: APP_META.version,
+          build: APP_META.build,
+          kvBound: Boolean(getKv(env)),
+        });
+      }
 
-    // 3. License Verification API for Android App (/api/verify)
-    if (url.pathname === "/api/verify" && request.method === "POST") {
-      try {
-        const body = await request.json();
-        const key = String(body.license_key || "").trim().toUpperCase();
-        const deviceId = String(body.device_id || "").trim();
-
-        if (!key || !deviceId) {
+      // 3. License Verification API for Android App (/api/verify)
+      if (url.pathname === "/api/verify" && request.method === "POST") {
+        if (!getKv(env)) {
           return jsonResponse(
-            { valid: false, message: "License key and device_id are required." },
+            { valid: false, message: "License storage (LICENSES_KV) is not bound." },
+            503
+          );
+        }
+
+        try {
+          const body = await request.json();
+          const key = String(body.license_key || "").trim().toUpperCase();
+          const deviceId = String(body.device_id || "").trim();
+
+          if (!key || !deviceId) {
+            return jsonResponse(
+              { valid: false, message: "License key and device_id are required." },
+              400
+            );
+          }
+
+          const raw = await kvGet(env, `lic:${key}`);
+          if (!raw) {
+            return jsonResponse(
+              { valid: false, message: "Invalid license key." },
+              404
+            );
+          }
+
+          const record = JSON.parse(raw);
+
+          if (record.status !== "active") {
+            return jsonResponse(
+              { valid: false, message: `License is ${record.status}.` },
+              403
+            );
+          }
+
+          if (
+            record.expires_at &&
+            new Date(record.expires_at).getTime() < Date.now()
+          ) {
+            record.status = "expired";
+            await kvPut(env, `lic:${key}`, JSON.stringify(record));
+            return jsonResponse(
+              { valid: false, message: "License key has expired." },
+              403
+            );
+          }
+
+          if (!record.device_id) {
+            record.device_id = deviceId;
+            await kvPut(env, `lic:${key}`, JSON.stringify(record));
+          } else if (record.device_id !== deviceId) {
+            return jsonResponse(
+              {
+                valid: false,
+                message: "Key is already bound to another device.",
+              },
+              403
+            );
+          }
+
+          return jsonResponse({
+            valid: true,
+            plan: record.plan,
+            expires_at: record.expires_at,
+            device_id: record.device_id,
+          });
+        } catch (e) {
+          return jsonResponse(
+            { valid: false, message: "Invalid request payload." },
             400
           );
         }
-
-        const raw = await env.LICENSES_KV.get(`lic:${key}`);
-        if (!raw) {
-          return jsonResponse(
-            { valid: false, message: "Invalid license key." },
-            404
-          );
-        }
-
-        const record = JSON.parse(raw);
-
-        if (record.status !== "active") {
-          return jsonResponse(
-            { valid: false, message: `License is ${record.status}.` },
-            403
-          );
-        }
-
-        if (
-          record.expires_at &&
-          new Date(record.expires_at).getTime() < Date.now()
-        ) {
-          record.status = "expired";
-          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse(
-            { valid: false, message: "License key has expired." },
-            403
-          );
-        }
-
-        if (!record.device_id) {
-          record.device_id = deviceId;
-          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-        } else if (record.device_id !== deviceId) {
-          return jsonResponse(
-            {
-              valid: false,
-              message: "Key is already bound to another device.",
-            },
-            403
-          );
-        }
-
-        return jsonResponse({
-          valid: true,
-          plan: record.plan,
-          expires_at: record.expires_at,
-          device_id: record.device_id,
-        });
-      } catch (e) {
-        return jsonResponse(
-          { valid: false, message: "Invalid request payload." },
-          400
-        );
-      }
-    }
-
-    // 4. Admin API: Create Key, Reset Device, or Revoke (/api/admin/key)
-    if (url.pathname === "/api/admin/key" && request.method === "POST") {
-      const auth = request.headers.get("Authorization") || "";
-      if (auth !== `Bearer ${APP_META.adminSecret}`) {
-        return jsonResponse({ error: "Unauthorized" }, 401);
       }
 
-      try {
-        const body = await request.json();
-        const action = body.action || "create";
-
-        if (action === "create") {
-          const days = parseInt(body.days || "30", 10);
-          const plan = String(body.plan || `${days} Days Pro`);
-          const customKey = body.license_key
-            ? String(body.license_key).trim().toUpperCase()
-            : "SF-" +
-              Math.random().toString(36).substring(2, 6).toUpperCase() +
-              "-" +
-              Math.random().toString(36).substring(2, 6).toUpperCase();
-
-          const expiresAt = new Date(
-            Date.now() + days * 24 * 60 * 60 * 1000
-          ).toISOString();
-          const record = {
-            license_key: customKey,
-            plan,
-            status: "active",
-            device_id: null,
-            expires_at: expiresAt,
-            created_at: new Date().toISOString(),
-          };
-
-          await env.LICENSES_KV.put(`lic:${customKey}`, JSON.stringify(record));
-          return jsonResponse({ ok: true, license: record });
+      // 4. Admin API: Create Key, Reset Device, or Revoke (/api/admin/key)
+      if (url.pathname === "/api/admin/key" && request.method === "POST") {
+        const auth = request.headers.get("Authorization") || "";
+        if (auth !== `Bearer ${APP_META.adminSecret}`) {
+          return jsonResponse({ error: "Unauthorized" }, 401);
         }
 
-        if (action === "reset_device") {
-          const key = String(body.license_key || "").trim().toUpperCase();
-          const raw = await env.LICENSES_KV.get(`lic:${key}`);
-          if (!raw) {
-            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+        if (!getKv(env)) {
+          return jsonResponse(
+            { ok: false, message: "LICENSES_KV binding is missing." },
+            503
+          );
+        }
+
+        try {
+          const body = await request.json();
+          const action = body.action || "create";
+
+          if (action === "create") {
+            const days = parseInt(body.days || "30", 10);
+            const plan = String(body.plan || `${days} Days Pro`);
+            const customKey = body.license_key
+              ? String(body.license_key).trim().toUpperCase()
+              : "SF-" +
+                Math.random().toString(36).substring(2, 6).toUpperCase() +
+                "-" +
+                Math.random().toString(36).substring(2, 6).toUpperCase();
+
+            const expiresAt = new Date(
+              Date.now() + days * 24 * 60 * 60 * 1000
+            ).toISOString();
+            const record = {
+              license_key: customKey,
+              plan,
+              status: "active",
+              device_id: null,
+              expires_at: expiresAt,
+              created_at: new Date().toISOString(),
+            };
+
+            await kvPut(env, `lic:${customKey}`, JSON.stringify(record));
+            return jsonResponse({ ok: true, license: record });
           }
-          const record = JSON.parse(raw);
-          record.device_id = null;
-          record.status = "active";
-          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse({
-            ok: true,
-            message: "Device unbound",
-            license: record,
-          });
-        }
 
-        if (action === "revoke") {
-          const key = String(body.license_key || "").trim().toUpperCase();
-          const raw = await env.LICENSES_KV.get(`lic:${key}`);
-          if (!raw) {
-            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          if (action === "reset_device") {
+            const key = String(body.license_key || "").trim().toUpperCase();
+            const raw = await kvGet(env, `lic:${key}`);
+            if (!raw) {
+              return jsonResponse({ ok: false, message: "Key not found" }, 404);
+            }
+            const record = JSON.parse(raw);
+            record.device_id = null;
+            record.status = "active";
+            await kvPut(env, `lic:${key}`, JSON.stringify(record));
+            return jsonResponse({
+              ok: true,
+              message: "Device unbound",
+              license: record,
+            });
           }
-          const record = JSON.parse(raw);
-          record.status = "revoked";
-          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse({
-            ok: true,
-            message: "Key revoked",
-            license: record,
-          });
+
+          if (action === "revoke") {
+            const key = String(body.license_key || "").trim().toUpperCase();
+            const raw = await kvGet(env, `lic:${key}`);
+            if (!raw) {
+              return jsonResponse({ ok: false, message: "Key not found" }, 404);
+            }
+            const record = JSON.parse(raw);
+            record.status = "revoked";
+            await kvPut(env, `lic:${key}`, JSON.stringify(record));
+            return jsonResponse({
+              ok: true,
+              message: "Key revoked",
+              license: record,
+            });
+          }
+
+          return jsonResponse({ ok: false, message: "Unsupported action" }, 400);
+        } catch (e) {
+          return jsonResponse(
+            { ok: false, message: "Invalid JSON payload" },
+            400
+          );
         }
-
-        return jsonResponse({ ok: false, message: "Unsupported action" }, 400);
-      } catch (e) {
-        return jsonResponse(
-          { ok: false, message: "Invalid JSON payload" },
-          400
-        );
       }
-    }
 
-    // 5. Serve ShanFlow Portal HTML
-    const downloads = parseInt(
-      (await env.LICENSES_KV.get("downloads_count")) || "0",
-      10
-    );
-    return new Response(renderPortalHtml(downloads), {
-      status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
+      // 5. Serve ShanFlow Portal HTML
+      const downloads = parseInt((await kvGet(env, "downloads_count")) || "0", 10);
+      return new Response(renderPortalHtml(downloads), {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    } catch (err) {
+      return jsonResponse(
+        { error: "Worker runtime error", detail: String(err && err.message ? err.message : err) },
+        500
+      );
+    }
   },
 };
 
@@ -469,7 +496,6 @@ function renderPortalHtml(downloads) {
 
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 18px; }
 
-  /* Top Navigation */
   .topbar {
     position: sticky;
     top: 0;
@@ -584,7 +610,6 @@ function renderPortalHtml(downloads) {
   }
   body.light .tab-btn.active { color: var(--primary); }
 
-  /* Main Panels */
   main { padding: 28px 0 64px; }
   .panel { display: none; animation: fadeIn 0.22s ease; }
   .panel.active { display: block; }
@@ -593,7 +618,6 @@ function renderPortalHtml(downloads) {
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* Hero Layout */
   .hero-card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -654,7 +678,7 @@ function renderPortalHtml(downloads) {
     border-radius: 13px;
     padding: 12px 14px;
   }
-    .metric-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-2); font-weight: 700; }
+  .metric-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-2); font-weight: 700; }
   .metric-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
   .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -695,7 +719,6 @@ function renderPortalHtml(downloads) {
   }
   .chip-btn:hover { border-color: var(--border-strong); }
 
-  /* Console Preview Mockup */
   .console-frame {
     background: var(--bg-elev);
     border: 1px solid var(--border-strong);
@@ -755,7 +778,6 @@ function renderPortalHtml(downloads) {
     font-weight: 700;
   }
 
-  /* Section Headings & Grids */
   .sec-head { margin-top: 34px; margin-bottom: 14px; }
   .sec-kicker {
     font-size: 11px;
@@ -809,7 +831,6 @@ function renderPortalHtml(downloads) {
   }
   .jump-arrow { font-size: 18px; color: var(--primary-hover); font-weight: 800; }
 
-  /* Pricing Section */
   .device-box {
     background: var(--card);
     border: 1px solid var(--border);
@@ -895,7 +916,6 @@ function renderPortalHtml(downloads) {
   .check { color: var(--emerald); font-weight: 800; }
   .card-footer-cta { margin-top: 18px; }
 
-  /* Specs & Table */
   .specs-5 {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -931,7 +951,6 @@ function renderPortalHtml(downloads) {
   .table-dl { color: var(--primary-hover); font-weight: 700; text-decoration: none; }
   body.light .table-dl { color: var(--primary); }
 
-  /* Support & FAQ */
   .support-layout { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
   @media (max-width: 780px) {
     .support-layout { grid-template-columns: 1fr; }
@@ -980,7 +999,6 @@ function renderPortalHtml(downloads) {
   .faq-item.open .faq-plus { transform: rotate(45deg); }
   .faq-plus { font-size: 18px; color: var(--primary-hover); transition: transform 0.2s; }
 
-  /* Footer */
   footer {
     border-top: 1px solid var(--border);
     padding: 20px 0 32px;
@@ -1051,7 +1069,6 @@ function renderPortalHtml(downloads) {
   </header>
 
   <main class="wrap">
-    <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="panel active">
       <div class="hero-card">
         <div>
@@ -1193,7 +1210,6 @@ function renderPortalHtml(downloads) {
       </div>
     </section>
 
-    <!-- TAB 2: PRICING -->
     <section id="tab-pricing" class="panel">
       <div class="sec-kicker">Official Licensing</div>
       <h2 class="sec-title">Simple, Transparent Plans</h2>
@@ -1236,7 +1252,6 @@ function renderPortalHtml(downloads) {
       </div>
     </section>
 
-    <!-- TAB 3: RELEASES & SPECS -->
     <section id="tab-releases" class="panel">
       <div class="sec-kicker">Setup, Specifications &amp; Builds</div>
       <h2 class="sec-title">Quick Install &amp; Release Notes</h2>
@@ -1310,7 +1325,7 @@ function renderPortalHtml(downloads) {
         </div>
       </div>
     </section>
-        <!-- TAB 4: SUPPORT & FAQ -->
+
     <section id="tab-support" class="panel">
       <div class="sec-kicker">Official Help Center</div>
       <h2 class="sec-title">Customer Support &amp; FAQ</h2>
