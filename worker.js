@@ -8,13 +8,13 @@ const APP_META = {
   brand: "ShanFlow",
   badgeText: "SF",
   publisher: "Shanora Digital Technology",
-  updatedAt: "2026-11-30",
+  updatedAt: "2026-12-03",
   tagline: "Smart Automation for TikTok & TikTok Lite Growth",
   description:
     "Grow your audience, save time, and run safe, human-paced workflows automatically. ShanFlow supports TikTok and TikTok Lite with configurable speed limits, cooldown guards, and device-bound license keys.",
   version: "v1.0.0",
   build: "Build #1",
-  fileName: "ShanFlow-1.0.0+1.apk",
+  fileName: "app-debug.apk",
   fileSize: "18.4 MB",
   minOs: "Android 8.0+",
   arch: "ARM64 / Universal",
@@ -24,72 +24,56 @@ const APP_META = {
   securitySpec: "Device-Bound + Offline Grace",
   sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   apkUrl:
-    "https://github.com/Amanbhatti786/shanflow-portal/releases/latest/download/ShanFlow-1.0.0.apk",
+    "https://github.com/Amanbhatti786/shanflow-portal/releases/download/1.0.0/app-debug.apk",
   whatsappNumber: "923033639664",
   supportHours: "10:00 AM – 11:00 PM PKT",
   adminSecret: "Allah@12345",
   plans: [
     {
       id: "trial",
-      name: "Free Starter",
-      subtitle: "Built into APK • No Card Needed",
+      name: "Starter Plan",
+      subtitle: "500 Free Actions • Built Into APK",
       priceLabel: "PKR 0",
       comparePrice: "",
-      badge: "STARTER",
+      badge: "500 ACTIONS",
       popular: false,
       isTrial: true,
       features: [
-        "Built-in starter actions out of the box",
+        "500 free starter actions included",
         "Speed presets & cooldown guard preview",
-        "Upgrade to a paid key anytime",
+        "Upgrade to weekly or monthly pass anytime",
       ],
     },
     {
       id: "7d",
-      name: "7 Days Pass",
-      subtitle: "7 Days • Short-Term Growth",
+      name: "Weekly Pass",
+      subtitle: "7 Days • Unlimited Actions",
       priceLabel: "PKR 300",
-      comparePrice: "PKR 500",
-      badge: "FLEXIBLE",
+      comparePrice: "",
+      badge: "WEEKLY",
       popular: false,
       isTrial: false,
       features: [
         "1 Android Device Lock",
-        "Auto Follow / Unfollow & workflow presets",
+        "Unlimited actions for 7 days",
         "TikTok & TikTok Lite compatibility",
         "Standard WhatsApp activation support",
       ],
     },
     {
       id: "30d",
-      name: "30 Days Pro",
-      subtitle: "30 Days • Full Monthly Access",
-      priceLabel: "PKR 800",
-      comparePrice: "PKR 1,200",
-      badge: "MOST POPULAR",
+      name: "Monthly Pro",
+      subtitle: "30 Days • Unlimited Actions",
+      priceLabel: "PKR 1000",
+      comparePrice: "",
+      badge: "MONTHLY",
       popular: true,
       isTrial: false,
       features: [
         "1 Android Device Lock",
-        "Full automation console & safety pacing",
+        "Unlimited actions for 30 days",
         "TikTok & TikTok Lite support",
         "Priority WhatsApp & device reset help",
-      ],
-    },
-    {
-      id: "lifetime",
-      name: "Lifetime Key",
-      subtitle: "Unlimited Duration • Long-Term Value",
-      priceLabel: "PKR 2,500",
-      comparePrice: "PKR 4,000",
-      badge: "BEST VALUE",
-      popular: false,
-      isTrial: false,
-      features: [
-        "1 Android Device Lock",
-        "All future ShanFlow updates included",
-        "TikTok & TikTok Lite support",
-        "Priority WhatsApp & transfer assistance",
       ],
     },
   ],
@@ -97,7 +81,7 @@ const APP_META = {
     {
       version: "v1.0.0",
       build: "Build #1",
-      date: "2026-11-30",
+      date: "2026-12-03",
       size: "18.4 MB",
       status: "LATEST",
       url: "/download",
@@ -128,7 +112,6 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    // Separate Private Admin Page (/admin)
     if (url.pathname === "/admin") {
       return new Response(renderAdminHtml(), {
         status: 200,
@@ -139,7 +122,6 @@ export default {
       });
     }
 
-    // Public Config JSON (/config.json)
     if (url.pathname === "/config.json") {
       const downloads = await getDownloads(env);
       return jsonResponse({
@@ -159,7 +141,6 @@ export default {
       });
     }
 
-    // 1. Download Counter + Redirect (/download)
     if (url.pathname === "/download" || url.pathname === "/download/shanflow") {
       const current = await getDownloads(env);
       const nextCount = current + 1;
@@ -169,7 +150,6 @@ export default {
       return Response.redirect(APP_META.apkUrl, 302);
     }
 
-    // 2. Stats API (/api/stats)
     if (url.pathname === "/api/stats") {
       const downloads = await getDownloads(env);
       return jsonResponse({
@@ -179,7 +159,6 @@ export default {
       });
     }
 
-    // 3. License Verification API for Android App (/api/verify)
     if (url.pathname === "/api/verify" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -249,7 +228,6 @@ export default {
       }
     }
 
-    // 4. Admin API: Create Key, Reset Device, or Revoke (/api/admin/key)
     if (url.pathname === "/api/admin/key" && request.method === "POST") {
       const auth = request.headers.get("Authorization") || "";
       if (auth !== `Bearer ${APP_META.adminSecret}`) {
@@ -261,8 +239,8 @@ export default {
         const action = body.action || "create";
 
         if (action === "create") {
-          const days = parseInt(body.days || "30", 10);
-          const plan = String(body.plan || `${days} Days Pro`);
+          const days = parseInt(body.days || "7", 10);
+          const plan = String(body.plan || `${days} Days Pass`);
           const customKey = body.license_key
             ? String(body.license_key).trim().toUpperCase()
             : "SF-" +
@@ -328,7 +306,6 @@ export default {
       }
     }
 
-    // 5. Serve ShanFlow Portal HTML
     const downloads = await getDownloads(env);
     return new Response(renderPortalHtml(downloads), {
       status: 200,
@@ -339,7 +316,6 @@ export default {
     });
   },
 };
-
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -420,9 +396,8 @@ function renderAdminHtml() {
           <div>
             <label for="plan">Plan Name</label>
             <select id="plan">
-              <option value="7 Days Pass">7 Days Pass (PKR 300)</option>
-              <option value="30 Days Pro">30 Days Pro (PKR 800)</option>
-              <option value="Lifetime Key">Lifetime Key (PKR 2,500)</option>
+              <option value="Weekly Pass">Weekly Pass — 7 Days (PKR 500)</option>
+              <option value="Monthly Pro">Monthly Pro — 30 Days (PKR 500)</option>
             </select>
           </div>
         </div>
@@ -448,9 +423,8 @@ function renderAdminHtml() {
     const outEl = document.getElementById("out");
 
     planEl.addEventListener("change", () => {
-      if (planEl.value.includes("7 Days")) daysEl.value = "7";
-      else if (planEl.value.includes("30 Days")) daysEl.value = "30";
-      else if (planEl.value.includes("Lifetime")) daysEl.value = "3650";
+      if (planEl.value.includes("Weekly")) daysEl.value = "7";
+      else if (planEl.value.includes("Monthly")) daysEl.value = "30";
     });
 
     async function callAdmin(payload) {
@@ -509,8 +483,7 @@ function renderAdminHtml() {
   </script>
 </body>
 </html>`;
-}
-
+  }
 function renderPortalHtml(downloads) {
   const planCardsHtml = APP_META.plans
     .map((p) => {
@@ -519,7 +492,7 @@ function renderPortalHtml(downloads) {
         .join("");
 
       const ctaHtml = p.isTrial
-        ? `<a class="btn-outline full-w" href="/download" onclick="bumpCount()">Download &amp; Start Free</a>`
+        ? `<a class="btn-outline full-w" href="/download" onclick="bumpCount()">Download &amp; Start (500 Free)</a>`
         : `<a class="btn-primary full-w order-wa-btn" data-plan="${escapeHtml(
             p.name
           )}" data-price="${escapeHtml(p.priceLabel)}" href="${buildWaUrl(
@@ -1014,10 +987,10 @@ function renderPortalHtml(downloads) {
 
   .pricing-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 820px) {
     .pricing-grid { grid-template-columns: 1fr; }
   }
   .price-card {
@@ -1295,8 +1268,8 @@ function renderPortalHtml(downloads) {
             <strong>TikTok &amp; TikTok Lite</strong>
           </div>
           <div class="c-row">
-            <span>License Binding</span>
-            <strong>1 Device Lock</strong>
+            <span>Starter &amp; Passes</span>
+            <strong>500 Free / PKR 500</strong>
           </div>
           <div class="c-status-bar">
             Workflow Engine • Tap to Start / Pause
@@ -1307,7 +1280,7 @@ function renderPortalHtml(downloads) {
       <div class="sec-head">
         <div class="sec-kicker">01 / Workflow Preview</div>
         <h2 class="sec-title">Engineered for Speed, Control &amp; Account Safety</h2>
-        <p class="sec-sub">Clean automation controls, flexible license passes, and device-locked activation.</p>
+        <p class="sec-sub">Clean automation controls, weekly &amp; monthly passes, and device-locked activation.</p>
       </div>
       <div class="grid-3">
         <div class="card">
@@ -1317,8 +1290,8 @@ function renderPortalHtml(downloads) {
         </div>
         <div class="card">
           <span class="step-num">02</span>
-          <h3>Flexible Keys &amp; Plans</h3>
-          <p>Start with the starter option or unlock 7-Day, 30-Day Pro, or Lifetime keys directly via WhatsApp.</p>
+          <h3>Starter &amp; Passes</h3>
+          <p>Start with 500 free starter actions or unlock Weekly Pass (PKR 500) or Monthly Pro (PKR 500) on WhatsApp.</p>
         </div>
         <div class="card">
           <span class="step-num">03</span>
@@ -1335,7 +1308,7 @@ function renderPortalHtml(downloads) {
         <div class="card nav-jump-card" onclick="openTab('pricing')">
           <div>
             <div class="sec-kicker">Licensing</div>
-            <h4>Compare 7-Day, 30-Day &amp; Lifetime Keys</h4>
+            <h4>Compare Starter, Weekly &amp; Monthly Plans</h4>
             <p>Attach your optional Device ID and order on WhatsApp in seconds.</p>
           </div>
           <span class="jump-arrow">→</span>
@@ -1355,7 +1328,7 @@ function renderPortalHtml(downloads) {
     <section id="tab-pricing" class="panel">
       <div class="sec-kicker">Official Licensing</div>
       <h2 class="sec-title">Simple, Transparent Plans</h2>
-      <p class="sec-sub">Each license key activates on 1 Android device for TikTok &amp; TikTok Lite automation.</p>
+      <p class="sec-sub">Start with 500 free actions or get Weekly Pass (PKR 500) / Monthly Pro (PKR 500) for 1 Android device.</p>
 
       <div class="device-box" style="margin-top: 14px;">
         <label class="device-label" for="device-id-input">Link Your ${escapeHtml(
@@ -1393,8 +1366,7 @@ function renderPortalHtml(downloads) {
         </div>
       </div>
     </section>
-
-    <!-- TAB 3: RELEASES & SPECS -->
+             <!-- TAB 3: RELEASES & SPECS -->
     <section id="tab-releases" class="panel">
       <div class="sec-kicker">Setup, Specifications &amp; Builds</div>
       <h2 class="sec-title">Quick Install &amp; Release Notes</h2>
@@ -1511,7 +1483,7 @@ function renderPortalHtml(downloads) {
             <div class="faq-a">
               Install the APK, open ${escapeHtml(
                 APP_META.brand
-              )}, copy your Device ID, and request a key on the Pricing tab. Once activated, enter your key inside the app.
+              )}, copy your Device ID, and request a Weekly or Monthly pass on the Pricing tab. Once activated, enter your key inside the app.
             </div>
           </div>
           <div class="faq-item">
@@ -1640,3 +1612,4 @@ function buildWaUrl(text) {
     text
   )}`;
 }
+
