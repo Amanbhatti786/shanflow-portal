@@ -12,8 +12,8 @@ const APP_META = {
   tagline: "Smart Automation for TikTok & TikTok Lite Growth",
   description:
     "Grow your audience, save time, and run safe, human-paced workflows automatically. ShanFlow supports TikTok and TikTok Lite with configurable speed limits, cooldown guards, and device-bound license keys.",
-  version: "v2.0.0",
-  build: "Build #2",
+  version: "v1.0.0",
+  build: "Build #1",
   fileName: "app-debug.apk",
   fileSize: "18.4 MB",
   minOs: "Android 8.0+",
@@ -79,27 +79,16 @@ const APP_META = {
   ],
   releases: [
     {
-      version: "v2.0.0",
-      build: "Build #2",
+      version: "v1.0.0",
+      build: "Build #1",
       date: "2026-12-03",
       size: "18.4 MB",
       status: "LATEST",
       url: "/download",
       notes: [
-        "Updated ShanFlow v2.0.0 distribution build with modernized UI cards.",
-        "Support for TikTok and TikTok Lite with speed & cooldown controls.",
-        "Hardware-bound license key verification, reseller tracking & server expiry countdown.",
-      ],
-    },
-    {
-      version: "v1.0.0",
-      build: "Build #1",
-      date: "2026-12-03",
-      size: "18.4 MB",
-      status: "PREVIOUS",
-      url: "https://github.com/Amanbhatti786/shanflow-portal/releases/download/1.0.0/app-debug.apk",
-      notes: [
         "Initial official ShanFlow distribution release for Android 8.0+.",
+        "Support for TikTok and TikTok Lite with speed & cooldown controls.",
+        "Hardware-bound license key verification & server expiry countdown.",
       ],
     },
   ],
