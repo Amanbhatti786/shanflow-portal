@@ -33,7 +33,7 @@ const APP_META = {
       id: "trial",
       name: "Starter Plan",
       subtitle: "500 Free Actions • Built Into APK",
-      priceLabel: "PKR 0",
+      priceLabel: "Free",
       comparePrice: "",
       badge: "500 ACTIONS",
       popular: false,
@@ -760,11 +760,22 @@ function renderPortalHtml(downloads) {
   .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; }
   .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
   .brand-mark { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #6d28d9, #10b981); display: grid; place-items: center; font-weight: 900; }
+  .tabs-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-bottom: 10px; }
+  .tab-btn { background: #131c31; color: #94a3b8; border: 1px solid rgba(148,163,184,0.16); border-radius: 11px; padding: 8px 6px; font-weight: 750; font-size: 12px; cursor: pointer; }
+  .tab-btn.active { background: #6d28d9; color: #fff; border-color: #8b5cf6; }
+  .tab-panel { display: none; flex-direction: column; gap: 14px; }
+  .tab-panel.active { display: flex; }
   .btn-primary { background: #6d28d9; color: #fff; border: 0; border-radius: 12px; padding: 11px 14px; font-weight: 750; font-size: 13px; text-decoration: none; display: inline-flex; justify-content: center; align-items: center; cursor: pointer; }
   .btn-outline { background: #131c31; color: #fff; border: 1px solid #7c3aed; border-radius: 12px; padding: 11px 14px; font-weight: 750; font-size: 13px; text-decoration: none; display: inline-flex; justify-content: center; align-items: center; cursor: pointer; }
   .full-w { width: 100%; }
-  main { padding: 18px 0 48px; display: flex; flex-direction: column; gap: 14px; }
+  main { padding: 18px 0 48px; }
   .card { background: #131c31; border: 1px solid rgba(148,163,184,0.16); border-radius: 18px; padding: 18px 15px; }
+  .plans-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 720px) {
+    .plans-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .price-card { display: flex; flex-direction: column; justify-content: space-between; background: #131c31; border: 1px solid rgba(148,163,184,0.16); border-radius: 18px; padding: 18px 15px; }
+  .card-footer-cta { margin-top: 12px; }
   .selectable-card.is-selected { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124,58,237,0.65); }
   .sel-indicator { display: none; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #7c3aed; color: #fff; }
   .selectable-card.is-selected .sel-indicator { display: inline-block; }
@@ -783,39 +794,82 @@ function renderPortalHtml(downloads) {
 </head>
 <body>
   <header class="topbar">
-    <div class="wrap nav-inner">
-      <a class="brand" href="/">
-        <div class="brand-mark">${escapeHtml(APP_META.badgeText)}</div>
-        <div>
-          <strong>${escapeHtml(APP_META.brand)}</strong>
-          <div class="muted" style="font-size:11px;">Official Distribution Portal</div>
-        </div>
-      </a>
-      <a class="btn-primary" href="/download" onclick="bumpCount()">⬇ Download APK</a>
+    <div class="wrap">
+      <div class="nav-inner">
+        <a class="brand" href="/" onclick="switchTab('overview', this); return false;">
+          <div class="brand-mark">${escapeHtml(APP_META.badgeText)}</div>
+          <div>
+            <strong>${escapeHtml(APP_META.brand)}</strong>
+            <div class="muted" style="font-size:11px;">Official Distribution Portal</div>
+          </div>
+        </a>
+        <a class="btn-primary" href="/download" onclick="bumpCount()">⬇ Download APK</a>
+      </div>
+      <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="overview" onclick="switchTab('overview', this)">Overview</button>
+        <button type="button" class="tab-btn" data-tab="plans" onclick="switchTab('plans', this)">Plans</button>
+        <button type="button" class="tab-btn" data-tab="releases" onclick="switchTab('releases', this)">Releases</button>
+        <button type="button" class="tab-btn" data-tab="support" onclick="switchTab('support', this)">Support</button>
+      </div>
     </div>
   </header>
   <main class="wrap">
-    <div class="card">
-      <h1>${escapeHtml(APP_META.brand)} ${escapeHtml(APP_META.version)} Official APK</h1>
-      <p class="muted">${escapeHtml(APP_META.description)}</p>
-      <p class="muted" style="margin-top:8px;">Downloads: <strong id="dl-count">${downloads}</strong> • OS: ${escapeHtml(APP_META.minOs)}</p>
-      <div style="margin-top:12px;">
-        <a class="btn-primary full-w" href="/download" onclick="bumpCount()">⬇ Download ${escapeHtml(APP_META.brand)} APK</a>
+    <section id="tab-overview" class="tab-panel active">
+      <div class="card">
+        <h1>${escapeHtml(APP_META.brand)} ${escapeHtml(APP_META.version)} Official APK</h1>
+        <p class="muted">${escapeHtml(APP_META.description)}</p>
+        <p class="muted" style="margin-top:8px;">Downloads: <strong id="dl-count">${downloads}</strong> • OS: ${escapeHtml(APP_META.minOs)}</p>
+        <div style="margin-top:12px;">
+          <a class="btn-primary full-w" href="/download" onclick="bumpCount()">⬇ Download ${escapeHtml(APP_META.brand)} APK</a>
+        </div>
       </div>
-    </div>
-    <div class="card">
-      <label for="device-id-input"><strong>Link Your Device ID (Optional)</strong></label>
-      <input id="device-id-input" type="text" placeholder="e.g. DEV-A35C9ECC" oninput="syncWhatsAppOrders()" />
-    </div>
-    ${planCardsHtml}
-    <div class="card">
-      <h3>Release Notes (${escapeHtml(latestRelease.version)})</h3>
-      <ul style="padding-left:18px; margin-top:8px; color:#94a3b8; font-size:13px;">${latestNotesHtml}</ul>
-    </div>
+      <div class="card">
+        <label for="device-id-input"><strong>Link Your Device ID (Optional)</strong></label>
+        <input id="device-id-input" type="text" placeholder="e.g. DEV-A35C9ECC" oninput="syncWhatsAppOrders()" />
+      </div>
+    </section>
+
+    <section id="tab-plans" class="tab-panel">
+      <div class="plans-grid">
+        ${planCardsHtml}
+      </div>
+    </section>
+
+    <section id="tab-releases" class="tab-panel">
+      <div class="card">
+        <h3>Release Notes (${escapeHtml(latestRelease.version)})</h3>
+        <p class="muted" style="margin-top:4px;">${escapeHtml(latestRelease.build)} • ${escapeHtml(latestRelease.date)} • ${escapeHtml(latestRelease.size)}</p>
+        <ul style="padding-left:18px; margin-top:8px; color:#94a3b8; font-size:13px;">${latestNotesHtml}</ul>
+      </div>
+    </section>
+
+    <section id="tab-support" class="tab-panel">
+      <div class="card">
+        <h3>Support &amp; Activation</h3>
+        <p class="muted" style="margin-top:6px;">Publisher: ${escapeHtml(APP_META.publisher)} • Hours: ${escapeHtml(APP_META.supportHours)}</p>
+        <div style="margin-top:12px;">
+          <a class="btn-primary full-w order-wa-btn" data-plan="Pro Membership" data-price="" href="${buildWaUrl(
+            `Hello ${APP_META.brand}, I need help with activation.`
+          )}" target="_blank" rel="noopener">Chat on WhatsApp →</a>
+        </div>
+      </div>
+    </section>
   </main>
   <script>
     const WA_NUM = ${JSON.stringify(APP_META.whatsappNumber)};
     const BRAND = ${JSON.stringify(APP_META.brand)};
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const targetPanel = document.getElementById('tab-' + tabName);
+      if (targetPanel) targetPanel.classList.add('active');
+      if (btnEl && btnEl.classList.contains('tab-btn')) {
+        btnEl.classList.add('active');
+      } else {
+        const matchBtn = document.querySelector('.tab-btn[data-tab="' + tabName + '"]');
+        if (matchBtn) matchBtn.classList.add('active');
+      }
+    }
     function selectCard(el) {
       document.querySelectorAll('.selectable-card').forEach(c => c.classList.remove('is-selected'));
       if (el) el.classList.add('is-selected');
