@@ -8,13 +8,13 @@ const APP_META = {
   brand: "ShanFlow",
   badgeText: "SF",
   publisher: "Shanora Digital Technology",
-  updatedAt: "2026-11-30",
+  updatedAt: "2026-12-03",
   tagline: "Smart Automation for TikTok & TikTok Lite Growth",
   description:
     "Grow your audience, save time, and run safe, human-paced workflows automatically. ShanFlow supports TikTok and TikTok Lite with configurable speed limits, cooldown guards, and device-bound license keys.",
   version: "v1.0.0",
   build: "Build #1",
-  fileName: "ShanFlow-1.0.0+1.apk",
+  fileName: "app-debug.apk",
   fileSize: "18.4 MB",
   minOs: "Android 8.0+",
   arch: "ARM64 / Universal",
@@ -24,72 +24,56 @@ const APP_META = {
   securitySpec: "Device-Bound + Offline Grace",
   sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   apkUrl:
-    "https://github.com/Amanbhatti786/shanflow-portal/releases/latest/download/ShanFlow-1.0.0.apk",
+    "https://github.com/Amanbhatti786/shanflow-portal/releases/download/1.0.0/app-debug.apk",
   whatsappNumber: "923033639664",
   supportHours: "10:00 AM – 11:00 PM PKT",
   adminSecret: "Allah@12345",
   plans: [
     {
       id: "trial",
-      name: "Free Starter",
-      subtitle: "Built into APK • No Card Needed",
+      name: "Starter Plan",
+      subtitle: "500 Free Actions • Built Into APK",
       priceLabel: "PKR 0",
       comparePrice: "",
-      badge: "STARTER",
+      badge: "500 ACTIONS",
       popular: false,
       isTrial: true,
       features: [
-        "Built-in starter actions out of the box",
+        "500 free starter actions included",
         "Speed presets & cooldown guard preview",
-        "Upgrade to a paid key anytime",
+        "Upgrade to weekly or monthly pass anytime",
       ],
     },
     {
       id: "7d",
-      name: "7 Days Pass",
-      subtitle: "7 Days • Short-Term Growth",
-      priceLabel: "PKR 300",
-      comparePrice: "PKR 500",
-      badge: "FLEXIBLE",
+      name: "Weekly Pass",
+      subtitle: "7 Days • Unlimited Actions",
+      priceLabel: "PKR 500",
+      comparePrice: "",
+      badge: "WEEKLY",
       popular: false,
       isTrial: false,
       features: [
         "1 Android Device Lock",
-        "Auto Follow / Unfollow & workflow presets",
+        "Unlimited actions for 7 days",
         "TikTok & TikTok Lite compatibility",
         "Standard WhatsApp activation support",
       ],
     },
     {
       id: "30d",
-      name: "30 Days Pro",
-      subtitle: "30 Days • Full Monthly Access",
-      priceLabel: "PKR 800",
-      comparePrice: "PKR 1,200",
-      badge: "MOST POPULAR",
+      name: "Monthly Pro",
+      subtitle: "30 Days • Unlimited Actions",
+      priceLabel: "PKR 500",
+      comparePrice: "",
+      badge: "MONTHLY",
       popular: true,
       isTrial: false,
       features: [
         "1 Android Device Lock",
-        "Full automation console & safety pacing",
+        "Unlimited actions for 30 days",
         "TikTok & TikTok Lite support",
         "Priority WhatsApp & device reset help",
-      ],
-    },
-    {
-      id: "lifetime",
-      name: "Lifetime Key",
-      subtitle: "Unlimited Duration • Long-Term Value",
-      priceLabel: "PKR 2,500",
-      comparePrice: "PKR 4,000",
-      badge: "BEST VALUE",
-      popular: false,
-      isTrial: false,
-      features: [
-        "1 Android Device Lock",
-        "All future ShanFlow updates included",
-        "TikTok & TikTok Lite support",
-        "Priority WhatsApp & transfer assistance",
       ],
     },
   ],
@@ -97,7 +81,7 @@ const APP_META = {
     {
       version: "v1.0.0",
       build: "Build #1",
-      date: "2026-11-30",
+      date: "2026-12-03",
       size: "18.4 MB",
       status: "LATEST",
       url: "/download",
@@ -110,6 +94,16 @@ const APP_META = {
   ],
 };
 
+async function getDownloads(env) {
+  if (!env || !env.LICENSES_KV) return 0;
+  const val =
+    (await env.LICENSES_KV.get("downloads_count")) ??
+    (await env.LICENSES_KV.get("meta:downloads")) ??
+    "0";
+  const parsed = parseInt(val, 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -118,12 +112,18 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    // Public Config JSON (/config.json)
+    if (url.pathname === "/admin") {
+      return new Response(renderAdminHtml(), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     if (url.pathname === "/config.json") {
-      const downloads = parseInt(
-        (await env.LICENSES_KV.get("downloads_count")) || "0",
-        10
-      );
+      const downloads = await getDownloads(env);
       return jsonResponse({
         brand: APP_META.brand,
         publisher: APP_META.publisher,
@@ -141,23 +141,17 @@ export default {
       });
     }
 
-    // 1. Download Counter + Redirect (/download)
     if (url.pathname === "/download" || url.pathname === "/download/shanflow") {
-      const current = parseInt(
-        (await env.LICENSES_KV.get("downloads_count")) || "0",
-        10
-      );
+      const current = await getDownloads(env);
       const nextCount = current + 1;
-      await env.LICENSES_KV.put("downloads_count", String(nextCount));
+      if (env && env.LICENSES_KV) {
+        await env.LICENSES_KV.put("downloads_count", String(nextCount));
+      }
       return Response.redirect(APP_META.apkUrl, 302);
     }
 
-    // 2. Stats API (/api/stats)
     if (url.pathname === "/api/stats") {
-      const downloads = parseInt(
-        (await env.LICENSES_KV.get("downloads_count")) || "0",
-        10
-      );
+      const downloads = await getDownloads(env);
       return jsonResponse({
         downloads,
         version: APP_META.version,
@@ -165,7 +159,6 @@ export default {
       });
     }
 
-    // 3. License Verification API for Android App (/api/verify)
     if (url.pathname === "/api/verify" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -201,7 +194,16 @@ export default {
           new Date(record.expires_at).getTime() < Date.now()
         ) {
           record.status = "expired";
-          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record)); return jsonResponse( { valid: false, message: "License key has expired." }, 403 ); }  if (!record.device_id) { record.device_id = deviceId; await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
+          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
+          return jsonResponse(
+            { valid: false, message: "License key has expired." },
+            403
+          );
+        }
+
+        if (!record.device_id) {
+          record.device_id = deviceId;
+          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
         } else if (record.device_id !== deviceId) {
           return jsonResponse(
             {
@@ -226,10 +228,19 @@ export default {
       }
     }
 
-    // 4. Admin API: Create Key, Reset Device, or Revoke (/api/admin/key)
     if (url.pathname === "/api/admin/key" && request.method === "POST") {
       const auth = request.headers.get("Authorization") || "";
-      if (auth !== `Bearer ${APP_META.adminSecret}`) { return jsonResponse({ error: "Unauthorized" }, 401); }  try { const body = await request.json(); const action = body.action \vert{}\vert{} "create";  if (action === "create") { const days = parseInt(body.days \vert{}\vert{} "30", 10); const plan = String(body.plan \vert{}\vert{} `${days} Days Pro`);
+      if (auth !== `Bearer ${APP_META.adminSecret}`) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+
+      try {
+        const body = await request.json();
+        const action = body.action || "create";
+
+        if (action === "create") {
+          const days = parseInt(body.days || "7", 10);
+          const plan = String(body.plan || `${days} Days Pass`);
           const customKey = body.license_key
             ? String(body.license_key).trim().toUpperCase()
             : "SF-" +
@@ -255,7 +266,14 @@ export default {
 
         if (action === "reset_device") {
           const key = String(body.license_key || "").trim().toUpperCase();
-          const raw = await env.LICENSES_KV.get(`lic:${key}`); if (!raw) { return jsonResponse({ ok: false, message: "Key not found" }, 404); } const record = JSON.parse(raw); record.device_id = null; record.status = "active"; await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
+          const raw = await env.LICENSES_KV.get(`lic:${key}`);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
+          const record = JSON.parse(raw);
+          record.device_id = null;
+          record.status = "active";
+          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
           return jsonResponse({
             ok: true,
             message: "Device unbound",
@@ -265,7 +283,13 @@ export default {
 
         if (action === "revoke") {
           const key = String(body.license_key || "").trim().toUpperCase();
-          const raw = await env.LICENSES_KV.get(`lic:${key}`); if (!raw) { return jsonResponse({ ok: false, message: "Key not found" }, 404); } const record = JSON.parse(raw); record.status = "revoked"; await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
+          const raw = await env.LICENSES_KV.get(`lic:${key}`);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
+          const record = JSON.parse(raw);
+          record.status = "revoked";
+          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
           return jsonResponse({
             ok: true,
             message: "Key revoked",
@@ -282,14 +306,13 @@ export default {
       }
     }
 
-    // 5. Serve ShanFlow Portal HTML
-    const downloads = parseInt(
-      (await env.LICENSES_KV.get("downloads_count")) || "0",
-      10
-    );
+    const downloads = await getDownloads(env);
     return new Response(renderPortalHtml(downloads), {
       status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
     });
   },
 };
@@ -307,7 +330,162 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-                }
+}
+
+function renderAdminHtml() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>ShanFlow — Private Admin Panel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden;
+    background: #070b14; color: #f8fafc;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  .card {
+    background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 18px; padding: 18px 16px;
+  }
+  h1 { font-size: 20px; font-weight: 800; margin: 0 0 6px; }
+  p { font-size: 13px; color: #94a3b8; margin: 0 0 14px; line-height: 1.5; }
+  .grid { display: grid; gap: 12px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; font-weight: 600; }
+  input, select {
+    width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.25); background: #080d1a;
+    color: #f8fafc; font-size: 16px; outline: none;
+  }
+  button {
+    width: 100%; min-height: 46px; padding: 11px 14px; border: 0; border-radius: 11px;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  .btn-primary { background: #6366f1; color: #fff; }
+  .btn-copy { background: #10b981; color: #052e16; }
+  .btn-reset { background: #f59e0b; color: #1c1917; }
+  .btn-revoke { background: #ef4444; color: #fff; }
+  pre {
+    margin: 0; padding: 12px; border-radius: 11px; background: #080d1a;
+    border: 1px solid rgba(148, 163, 184, 0.16); color: #e2e8f0;
+    font-size: 12px; line-height: 1.45; white-space: pre-wrap;
+    word-break: break-word; overflow-wrap: anywhere;
+  }
+  @media (max-width: 400px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>ShanFlow Private Key Panel</h1>
+      <p>Order aane par yahan se nayi key banayein, copy karein, ya device reset / revoke karein.</p>
+      <div class="grid">
+        <div>
+          <label for="secret">Admin Secret</label>
+          <input id="secret" type="password" placeholder="Enter admin secret" autocomplete="off" />
+        </div>
+        <div class="two">
+          <div>
+            <label for="days">Validity (Days)</label>
+            <input id="days" type="number" value="7" min="1" />
+          </div>
+          <div>
+            <label for="plan">Plan Name</label>
+            <select id="plan">
+              <option value="Weekly Pass">Weekly Pass — 7 Days (PKR 500)</option>
+              <option value="Monthly Pro">Monthly Pro — 30 Days (PKR 500)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" id="createBtn" type="button">Generate New Key</button>
+        <div>
+          <label for="keyField">License Key</label>
+          <input id="keyField" type="text" placeholder="SF-XXXX-YYYY" />
+        </div>
+        <div class="two">
+          <button class="btn-copy" id="copyBtn" type="button">Copy Key</button>
+          <button class="btn-reset" id="resetBtn" type="button">Reset Device</button>
+        </div>
+        <button class="btn-revoke" id="revokeBtn" type="button">Revoke Key</button>
+        <pre id="out">Ready...</pre>
+      </div>
+    </div>
+  </div>
+  <script>
+    const secretEl = document.getElementById("secret");
+    const daysEl = document.getElementById("days");
+    const planEl = document.getElementById("plan");
+    const keyEl = document.getElementById("keyField");
+    const outEl = document.getElementById("out");
+
+    planEl.addEventListener("change", () => {
+      if (planEl.value.includes("Weekly")) daysEl.value = "7";
+      else if (planEl.value.includes("Monthly")) daysEl.value = "30";
+    });
+
+    async function callAdmin(payload) {
+      const secret = secretEl.value.trim();
+      if (!secret) {
+        outEl.textContent = "Pehle Admin Secret darj karein.";
+        return null;
+      }
+      outEl.textContent = "Processing...";
+      try {
+        const res = await fetch("/api/admin/key", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + secret
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        outEl.textContent = JSON.stringify(data, null, 2);
+        return data;
+      } catch (err) {
+        outEl.textContent = "Error: " + err.message;
+        return null;
+      }
+    }
+
+    document.getElementById("createBtn").addEventListener("click", async () => {
+      const data = await callAdmin({
+        action: "create",
+        days: Math.max(1, parseInt(daysEl.value || "7", 10)),
+        plan: planEl.value
+      });
+      const k = data?.license?.license_key || data?.license_key || "";
+      if (k) keyEl.value = k;
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const val = keyEl.value.trim();
+      if (!val) return;
+      try { await navigator.clipboard.writeText(val); } catch (_) {}
+      outEl.textContent = "Copied: " + val;
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const key = keyEl.value.trim();
+      if (!key) return (outEl.textContent = "Key darj karein.");
+      callAdmin({ action: "reset_device", license_key: key });
+    });
+
+    document.getElementById("revokeBtn").addEventListener("click", () => {
+      const key = keyEl.value.trim();
+      if (!key) return (outEl.textContent = "Key darj karein.");
+      callAdmin({ action: "revoke", license_key: key });
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function renderPortalHtml(downloads) {
   const planCardsHtml = APP_META.plans
     .map((p) => {
@@ -316,12 +494,12 @@ function renderPortalHtml(downloads) {
         .join("");
 
       const ctaHtml = p.isTrial
-        ? `<a class="btn-outline full-w action-btn" data-select-group="cta" href="/download" onclick="selectAction(this); bumpCount()">⬇ Download &amp; Start Free</a>`
+        ? `<a class="btn-outline full-w action-btn" data-select-group="cta" href="/download" onclick="selectAction(this); bumpCount()">⬇ Download &amp; Start (500 Free)</a>`
         : `<a class="btn-primary full-w action-btn order-wa-btn" data-select-group="cta" data-plan="${escapeHtml(
             p.name
           )}" data-price="${escapeHtml(p.priceLabel)}" href="${buildWaUrl(
             `Hello ${APP_META.brand}, I want to order ${p.name} (${p.priceLabel}).`
-          )}" target="_blank" rel="noopener" onclick="selectAction(this)">Buy ${escapeHtml(
+          )}" target="_blank" rel="noopener" onclick="selectAction(this)">Order ${escapeHtml(
             p.name
           )} (${escapeHtml(p.priceLabel)}) on WhatsApp →</a>`;
 
@@ -1083,7 +1261,7 @@ function renderPortalHtml(downloads) {
         </a>
         <div class="nav-right">
           <button class="icon-btn" id="theme-btn" onclick="flashHighlight(this); toggleTheme()" title="Toggle Theme">☀</button>
-          <a class="btn-primary action-btn" data-select-group="header-dl" href="/download" onclick="selectAction(this); bumpCount()">⬇ Download APK</a>
+          <a class="btn-primary action-btn" data-select-group="header-dl" href="/download" onclick="selectAction(this); bumpCount()">⬇ APK</a>
         </div>
       </div>
       <nav class="tabs-bar" aria-label="Primary Sections">
@@ -1096,7 +1274,6 @@ function renderPortalHtml(downloads) {
   </header>
 
   <main class="wrap">
-    <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="panel active">
       <div class="block-card">
         <div class="pill-row">
@@ -1175,18 +1352,18 @@ function renderPortalHtml(downloads) {
           <strong>TikTok &amp; TikTok Lite</strong>
         </div>
         <div class="c-row selectable-card" data-select-group="console-row" onclick="selectCard(this)">
-          <span>License Binding</span>
-          <strong>1 Device Lock</strong>
+          <span>Starter &amp; Passes</span>
+          <strong>500 Free / PKR 500</strong>
         </div>
         <div class="c-status-bar selectable-card" data-select-group="console-bar" onclick="selectCard(this)">
-          Workflow Engine • Tap to Start / Pause
+          Workflow Engine • Ready for Android 8.0+
         </div>
       </div>
 
       <div class="block-card">
         <div class="sec-kicker">01 / Workflow Preview</div>
         <h2 class="sec-title">Engineered for Speed, Control &amp; Account Safety</h2>
-        <p class="sec-sub">Clean automation controls, flexible license passes, and device-locked activation.</p>
+        <p class="sec-sub">Clean automation controls, weekly &amp; monthly passes, and device-locked activation.</p>
       </div>
 
       <div class="stack-col">
@@ -1197,8 +1374,8 @@ function renderPortalHtml(downloads) {
         </div>
         <div class="block-card card selectable-card" data-select-group="feature-card" onclick="selectCard(this)">
           <span class="step-num">02</span>
-          <h3>Flexible Keys &amp; Plans</h3>
-          <p>Start with the starter option or unlock 7-Day, 30-Day Pro, or Lifetime keys directly via WhatsApp.</p>
+          <h3>Starter &amp; Passes</h3>
+          <p>Start with 500 free starter actions or unlock Weekly Pass (PKR 500) or Monthly Pro (PKR 500) on WhatsApp.</p>
         </div>
         <div class="block-card card selectable-card" data-select-group="feature-card" onclick="selectCard(this)">
           <span class="step-num">03</span>
@@ -1216,7 +1393,7 @@ function renderPortalHtml(downloads) {
         <div class="block-card card selectable-card nav-jump-card" data-select-group="jump-card" onclick="selectCard(this); openTab('pricing')">
           <div>
             <div class="sec-kicker">Licensing</div>
-            <h4>Compare 7-Day, 30-Day &amp; Lifetime Keys</h4>
+            <h4>Compare Starter, Weekly &amp; Monthly Plans</h4>
             <p>Attach your optional Device ID and order on WhatsApp in seconds.</p>
           </div>
           <span class="jump-arrow">→</span>
@@ -1232,12 +1409,11 @@ function renderPortalHtml(downloads) {
       </div>
     </section>
 
-    <!-- TAB 2: PRICING -->
     <section id="tab-pricing" class="panel">
       <div class="block-card">
         <div class="sec-kicker">Official Licensing</div>
         <h2 class="sec-title">Simple, Transparent Plans</h2>
-        <p class="sec-sub">Each license key activates on 1 Android device for TikTok &amp; TikTok Lite automation.</p>
+        <p class="sec-sub">Start with 500 free actions or get Weekly Pass (PKR 500) / Monthly Pro (PKR 500) for 1 Android device.</p>
       </div>
 
       <div class="block-card">
@@ -1275,7 +1451,6 @@ function renderPortalHtml(downloads) {
       </div>
     </section>
 
-    <!-- TAB 3: RELEASES & SPECS -->
     <section id="tab-releases" class="panel">
       <div class="block-card">
         <div class="sec-kicker">Setup, Specifications &amp; Builds</div>
@@ -1346,7 +1521,7 @@ function renderPortalHtml(downloads) {
         </table>
       </div>
     </section>
-      <!-- TAB 4: SUPPORT & FAQ -->
+
     <section id="tab-support" class="panel">
       <div class="block-card">
         <div class="sec-kicker">Official Help Center</div>
@@ -1385,7 +1560,7 @@ function renderPortalHtml(downloads) {
             <span class="faq-plus">+</span>
           </button>
           <div class="faq-a">
-            Install the APK, open ${escapeHtml(APP_META.brand)}, copy your Device ID, and request a key on the Pricing tab. Once activated, enter your key inside the app.
+            Install the APK, open ${escapeHtml(APP_META.brand)}, copy your Device ID, and request a Weekly or Monthly pass on the Pricing tab. Once activated, enter your key inside the app.
           </div>
         </div>
         <div class="faq-item">
@@ -1542,4 +1717,3 @@ function buildWaUrl(text) {
     text
   )}`;
 }
-
