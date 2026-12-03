@@ -76,22 +76,6 @@ const APP_META = {
         "Priority WhatsApp & device reset help",
       ],
     },
-    {
-      id: "lifetime",
-      name: "Lifetime Key",
-      subtitle: "Unlimited Duration • Long-Term Value",
-      priceLabel: "PKR 2,500",
-      comparePrice: "PKR 4,000",
-      badge: "BEST VALUE",
-      popular: false,
-      isTrial: false,
-      features: [
-        "1 Android Device Lock",
-        "All future ShanFlow updates included",
-        "TikTok & TikTok Lite support",
-        "Priority WhatsApp & transfer assistance",
-      ],
-    },
   ],
   releases: [
     {
@@ -1267,10 +1251,10 @@ function renderPortalHtml(downloads) {
 
   .pricing-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 780px) {
     .pricing-grid { grid-template-columns: 1fr; }
   }
   .price-card {
@@ -1578,7 +1562,7 @@ function renderPortalHtml(downloads) {
         <div class="card">
           <span class="step-num">02</span>
           <h3>Flexible Keys &amp; Plans</h3>
-          <p>Start with the starter option or unlock 7-Day, 30-Day Pro, or Lifetime keys directly via WhatsApp.</p>
+          <p>Start with the starter option or unlock 7-Day or 30-Day Pro keys directly via WhatsApp.</p>
         </div>
         <div class="card">
           <span class="step-num">03</span>
@@ -1595,7 +1579,7 @@ function renderPortalHtml(downloads) {
         <div class="card nav-jump-card" onclick="openTab('pricing')">
           <div>
             <div class="sec-kicker">Licensing</div>
-            <h4>Compare 7-Day, 30-Day &amp; Lifetime Keys</h4>
+            <h4>Compare 7-Day &amp; 30-Day Pro Keys</h4>
             <p>Attach your optional Device ID and order on WhatsApp in seconds.</p>
           </div>
           <span class="jump-arrow">→</span>
