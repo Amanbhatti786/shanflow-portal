@@ -8,13 +8,13 @@ const APP_META = {
   brand: "ShanFlow",
   badgeText: "SF",
   publisher: "Shanora Digital Technology",
-  updatedAt: "2026-12-03",
+  updatedAt: "2026-11-30",
   tagline: "Smart Automation for TikTok & TikTok Lite Growth",
   description:
     "Grow your audience, save time, and run safe, human-paced workflows automatically. ShanFlow supports TikTok and TikTok Lite with configurable speed limits, cooldown guards, and device-bound license keys.",
   version: "v1.0.0",
   build: "Build #1",
-  fileName: "app-debug.apk",
+  fileName: "ShanFlow-1.0.0+1.apk",
   fileSize: "18.4 MB",
   minOs: "Android 8.0+",
   arch: "ARM64 / Universal",
@@ -31,49 +31,65 @@ const APP_META = {
   plans: [
     {
       id: "trial",
-      name: "Starter Plan",
-      subtitle: "500 Free Actions • Built Into APK",
-      priceLabel: "Free",
+      name: "Free Starter",
+      subtitle: "Built into APK • No Card Needed",
+      priceLabel: "PKR 0",
       comparePrice: "",
-      badge: "500 ACTIONS",
+      badge: "STARTER",
       popular: false,
       isTrial: true,
       features: [
-        "500 free starter actions included",
+        "Built-in starter actions out of the box",
         "Speed presets & cooldown guard preview",
-        "Upgrade to weekly or monthly pass anytime",
+        "Upgrade to a paid key anytime",
       ],
     },
     {
       id: "7d",
-      name: "Weekly Pass",
-      subtitle: "7 Days • Unlimited Actions",
+      name: "7 Days Pass",
+      subtitle: "7 Days • Short-Term Growth",
       priceLabel: "PKR 250",
-      comparePrice: "",
-      badge: "WEEKLY",
+      comparePrice: "PKR 300",
+      badge: "FLEXIBLE",
       popular: false,
       isTrial: false,
       features: [
         "1 Android Device Lock",
-        "Unlimited actions for 7 days",
+        "Auto Follow / Unfollow & workflow presets",
         "TikTok & TikTok Lite compatibility",
         "Standard WhatsApp activation support",
       ],
     },
     {
       id: "30d",
-      name: "Monthly Pro",
-      subtitle: "30 Days • Unlimited Actions",
+      name: "30 Days Pro",
+      subtitle: "30 Days • Full Monthly Access",
       priceLabel: "PKR 800",
-      comparePrice: "",
-      badge: "MONTHLY",
+      comparePrice: "PKR 1000",
+      badge: "MOST POPULAR",
       popular: true,
       isTrial: false,
       features: [
         "1 Android Device Lock",
-        "Unlimited actions for 30 days",
+        "Full automation console & safety pacing",
         "TikTok & TikTok Lite support",
         "Priority WhatsApp & device reset help",
+      ],
+    },
+    {
+      id: "lifetime",
+      name: "Lifetime Key",
+      subtitle: "Unlimited Duration • Long-Term Value",
+      priceLabel: "PKR 2,500",
+      comparePrice: "PKR 4,000",
+      badge: "BEST VALUE",
+      popular: false,
+      isTrial: false,
+      features: [
+        "1 Android Device Lock",
+        "All future ShanFlow updates included",
+        "TikTok & TikTok Lite support",
+        "Priority WhatsApp & transfer assistance",
       ],
     },
   ],
@@ -81,28 +97,18 @@ const APP_META = {
     {
       version: "v1.0.0",
       build: "Build #1",
-      date: "2026-12-03",
+      date: "2026-11-30",
       size: "18.4 MB",
       status: "LATEST",
       url: "/download",
       notes: [
         "Initial official ShanFlow distribution release for Android 8.0+.",
         "Support for TikTok and TikTok Lite with speed & cooldown controls.",
-        "Hardware-bound license key verification & server expiry countdown.",
+        "Hardware-bound license key verification via ShanFlow API.",
       ],
     },
   ],
 };
-
-async function getDownloads(env) {
-  if (!env || !env.LICENSES_KV) return 0;
-  const val =
-    (await env.LICENSES_KV.get("downloads_count")) ??
-    (await env.LICENSES_KV.get("meta:downloads")) ??
-    "0";
-  const parsed = parseInt(val, 10);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
 
 function computeMembershipMetrics(record) {
   const now = Date.now();
@@ -151,6 +157,7 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    // Admin Membership Panel (/admin)
     if (url.pathname === "/admin") {
       return new Response(renderAdminHtml(), {
         status: 200,
@@ -161,8 +168,12 @@ export default {
       });
     }
 
+    // Public Config JSON (/config.json)
     if (url.pathname === "/config.json") {
-      const downloads = await getDownloads(env);
+      const downloads = parseInt(
+        (await env.LICENSES_KV.get("downloads_count")) || "0",
+        10
+      );
       return jsonResponse({
         brand: APP_META.brand,
         publisher: APP_META.publisher,
@@ -180,17 +191,23 @@ export default {
       });
     }
 
+    // 1. Download Counter + Redirect (/download)
     if (url.pathname === "/download" || url.pathname === "/download/shanflow") {
-      const current = await getDownloads(env);
+      const current = parseInt(
+        (await env.LICENSES_KV.get("downloads_count")) || "0",
+        10
+      );
       const nextCount = current + 1;
-      if (env && env.LICENSES_KV) {
-        await env.LICENSES_KV.put("downloads_count", String(nextCount));
-      }
+      await env.LICENSES_KV.put("downloads_count", String(nextCount));
       return Response.redirect(APP_META.apkUrl, 302);
     }
 
+    // 2. Stats API (/api/stats)
     if (url.pathname === "/api/stats") {
-      const downloads = await getDownloads(env);
+      const downloads = parseInt(
+        (await env.LICENSES_KV.get("downloads_count")) || "0",
+        10
+      );
       return jsonResponse({
         downloads,
         version: APP_META.version,
@@ -198,6 +215,7 @@ export default {
       });
     }
 
+    // 3. License Verification API for Android App (/api/verify)
     if (url.pathname === "/api/verify" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -242,10 +260,8 @@ export default {
         }
 
         if (metrics.is_expired) {
-          if (record.status !== "expired") {
-            record.status = "expired";
-            await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          }
+          record.status = "expired";
+          await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
           return jsonResponse(
             {
               valid: false,
@@ -274,6 +290,7 @@ export default {
         return jsonResponse({
           valid: true,
           plan: record.plan,
+          expires_at: record.expires_at,
           device_id: record.device_id,
           reseller_name: record.reseller_name || "",
           ...metrics,
@@ -286,6 +303,7 @@ export default {
       }
     }
 
+    // 4. Admin API: Create Key, Extend, Renew, Reset Device, Revoke, or List (/api/admin/key)
     if (url.pathname === "/api/admin/key" && request.method === "POST") {
       const auth = request.headers.get("Authorization") || "";
       if (auth !== `Bearer ${APP_META.adminSecret}`) {
@@ -366,7 +384,9 @@ export default {
               Math.random().toString(36).substring(2, 6).toUpperCase();
 
           const nowIso = new Date().toISOString();
-          const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+          const expiresAt = new Date(
+            Date.now() + days * 24 * 60 * 60 * 1000
+          ).toISOString();
           const record = {
             license_key: customKey,
             plan,
@@ -380,28 +400,41 @@ export default {
           };
 
           await env.LICENSES_KV.put(`lic:${customKey}`, JSON.stringify(record));
-          return jsonResponse({ ok: true, license: { ...record, ...computeMembershipMetrics(record) } });
+          return jsonResponse({
+            ok: true,
+            license: { ...record, ...computeMembershipMetrics(record) },
+          });
         }
 
         if (action === "extend") {
           const key = String(body.license_key || "").trim().toUpperCase();
           const addDays = Math.max(1, parseInt(body.days || "30", 10));
           const raw = await env.LICENSES_KV.get(`lic:${key}`);
-          if (!raw) return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
           const record = JSON.parse(raw);
-          const baseMs = record.expires_at ? Math.max(Date.now(), Date.parse(record.expires_at)) : Date.now();
+          const baseMs = record.expires_at
+            ? Math.max(Date.now(), Date.parse(record.expires_at))
+            : Date.now();
           record.expires_at = new Date(baseMs + addDays * 86400000).toISOString();
           record.total_days = (record.total_days || 0) + addDays;
           record.status = "active";
           await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse({ ok: true, message: `Extended by ${addDays} days`, license: { ...record, ...computeMembershipMetrics(record) } });
+          return jsonResponse({
+            ok: true,
+            message: `Extended by ${addDays} days`,
+            license: { ...record, ...computeMembershipMetrics(record) },
+          });
         }
 
         if (action === "renew") {
           const key = String(body.license_key || "").trim().toUpperCase();
           const days = Math.max(1, parseInt(body.days || "30", 10));
           const raw = await env.LICENSES_KV.get(`lic:${key}`);
-          if (!raw) return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
           const record = JSON.parse(raw);
           const nowIso = new Date().toISOString();
           record.activation_date = nowIso;
@@ -409,43 +442,63 @@ export default {
           record.total_days = days;
           record.status = "active";
           await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse({ ok: true, message: `Renewed for ${days} days`, license: { ...record, ...computeMembershipMetrics(record) } });
+          return jsonResponse({
+            ok: true,
+            message: `Renewed for ${days} days`,
+            license: { ...record, ...computeMembershipMetrics(record) },
+          });
         }
 
         if (action === "reset_device") {
           const key = String(body.license_key || "").trim().toUpperCase();
           const raw = await env.LICENSES_KV.get(`lic:${key}`);
-          if (!raw) return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
           const record = JSON.parse(raw);
           record.device_id = null;
-          if (record.status !== "revoked") record.status = "active";
+          record.status = "active";
           await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse({ ok: true, message: "Device unbound", license: record });
+          return jsonResponse({
+            ok: true,
+            message: "Device unbound",
+            license: record,
+          });
         }
 
         if (action === "revoke") {
           const key = String(body.license_key || "").trim().toUpperCase();
           const raw = await env.LICENSES_KV.get(`lic:${key}`);
-          if (!raw) return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
           const record = JSON.parse(raw);
           record.status = "revoked";
           await env.LICENSES_KV.put(`lic:${key}`, JSON.stringify(record));
-          return jsonResponse({ ok: true, message: "Key revoked", license: record });
+          return jsonResponse({
+            ok: true,
+            message: "Key revoked",
+            license: record,
+          });
         }
 
         return jsonResponse({ ok: false, message: "Unsupported action" }, 400);
       } catch (e) {
-        return jsonResponse({ ok: false, message: "Invalid JSON payload" }, 400);
+        return jsonResponse(
+          { ok: false, message: "Invalid JSON payload" },
+          400
+        );
       }
     }
 
-    const downloads = await getDownloads(env);
+    // 5. Serve ShanFlow Portal HTML
+    const downloads = parseInt(
+      (await env.LICENSES_KV.get("downloads_count")) || "0",
+      10
+    );
     return new Response(renderPortalHtml(downloads), {
       status: 200,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
+      headers: { "Content-Type": "text/html; charset=utf-8" },
     });
   },
 };
@@ -714,29 +767,33 @@ function renderPortalHtml(downloads) {
         .join("");
 
       const ctaHtml = p.isTrial
-        ? `<a class="btn-outline full-w action-btn" data-select-group="cta" href="/download" onclick="selectAction(this); bumpCount()">⬇ Download &amp; Start (500 Free)</a>`
-        : `<a class="btn-primary full-w action-btn order-wa-btn" data-select-group="cta" data-plan="${escapeHtml(
+        ? `<a class="btn-outline full-w" href="/download" onclick="bumpCount()">Download &amp; Start Free</a>`
+        : `<a class="btn-primary full-w order-wa-btn" data-plan="${escapeHtml(
             p.name
           )}" data-price="${escapeHtml(p.priceLabel)}" href="${buildWaUrl(
             `Hello ${APP_META.brand}, I want to order ${p.name} (${p.priceLabel}).`
-          )}" target="_blank" rel="noopener" onclick="selectAction(this)">Order ${escapeHtml(
+          )}" target="_blank" rel="noopener">Buy ${escapeHtml(
             p.name
           )} (${escapeHtml(p.priceLabel)}) on WhatsApp →</a>`;
 
       return `
-        <article class="price-card selectable-card ${p.popular ? "featured" : ""}" data-select-group="plan" onclick="selectCard(this)">
-          <div>
-            <div class="card-top-row">
-              <span class="mini-badge ${p.popular ? "badge-pop" : ""}">${escapeHtml(p.badge)}</span>
-              <span class="sel-indicator">Selected</span>
-            </div>
-            <h3>${escapeHtml(p.name)}</h3>
-            <div class="plan-sub">${escapeHtml(p.subtitle)}</div>
-            <div class="price-row">
-              <span class="price-main">${escapeHtml(p.priceLabel)}</span>
-            </div>
-            <ul class="feat-list">${featuresList}</ul>
+        <article class="price-card ${p.popular ? "featured" : ""}">
+          <div class="card-top-row">
+            <span class="mini-badge ${p.popular ? "badge-pop" : ""}">${escapeHtml(
+        p.badge
+      )}</span>
           </div>
+          <h3>${escapeHtml(p.name)}</h3>
+          <div class="plan-sub">${escapeHtml(p.subtitle)}</div>
+          <div class="price-row">
+            <span class="price-main">${escapeHtml(p.priceLabel)}</span>
+            ${
+              p.comparePrice
+                ? `<span class="price-old">${escapeHtml(p.comparePrice)}</span>`
+                : ""
+            }
+          </div>
+          <ul class="feat-list">${featuresList}</ul>
           <div class="card-footer-cta">${ctaHtml}</div>
         </article>
       `;
@@ -744,152 +801,1094 @@ function renderPortalHtml(downloads) {
     .join("");
 
   const latestRelease = APP_META.releases[0];
-  const latestNotesHtml = latestRelease.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("");
+  const latestNotesHtml = latestRelease.notes
+    .map((n) => `<li>${escapeHtml(n)}</li>`)
+    .join("");
+
+  const buildsRowsHtml = APP_META.releases
+    .map(
+      (r) => `
+      <tr>
+        <td>
+          <strong>${escapeHtml(r.version)}</strong>
+          ${
+            r.status === "LATEST"
+              ? `<span class="tag-latest">LATEST</span>`
+              : ""
+          }
+          <div class="muted-xs">${escapeHtml(r.build)} • ${escapeHtml(
+        r.date
+      )}</div>
+        </td>
+        <td>${escapeHtml(r.size)}</td>
+        <td><a class="table-dl" href="${escapeHtml(
+          r.url
+        )}" onclick="bumpCount()">Download</a></td>
+      </tr>
+    `
+    )
+    .join("");
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(APP_META.brand)} — Official Distribution Portal</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
-  body { background: #090d16; color: #f8fafc; font-family: Inter, system-ui, sans-serif; line-height: 1.55; }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 0 14px; }
-  .topbar { position: sticky; top: 0; z-index: 30; background: #0f172a; border-bottom: 1px solid rgba(148,163,184,0.16); }
-  .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-  .brand-mark { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #6d28d9, #10b981); display: grid; place-items: center; font-weight: 900; }
-  .tabs-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-bottom: 10px; }
-  .tab-btn { background: #131c31; color: #94a3b8; border: 1px solid rgba(148,163,184,0.16); border-radius: 11px; padding: 8px 6px; font-weight: 750; font-size: 12px; cursor: pointer; }
-  .tab-btn.active { background: #6d28d9; color: #fff; border-color: #8b5cf6; }
-  .tab-panel { display: none; flex-direction: column; gap: 14px; }
-  .tab-panel.active { display: flex; }
-  .btn-primary { background: #6d28d9; color: #fff; border: 0; border-radius: 12px; padding: 11px 14px; font-weight: 750; font-size: 13px; text-decoration: none; display: inline-flex; justify-content: center; align-items: center; cursor: pointer; }
-  .btn-outline { background: #131c31; color: #fff; border: 1px solid #7c3aed; border-radius: 12px; padding: 11px 14px; font-weight: 750; font-size: 13px; text-decoration: none; display: inline-flex; justify-content: center; align-items: center; cursor: pointer; }
-  .full-w { width: 100%; }
-  main { padding: 18px 0 48px; }
-  .card { background: #131c31; border: 1px solid rgba(148,163,184,0.16); border-radius: 18px; padding: 18px 15px; }
-  .plans-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  @media (min-width: 720px) {
-    .plans-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root {
+    --bg: #070b14;
+    --bg-elev: #0d1322;
+    --card: rgba(15, 23, 42, 0.85);
+    --card-solid: #11192c;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(129, 140, 248, 0.35);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --muted-2: #64748b;
+    --primary: #6366f1;
+    --primary-hover: #818cf8;
+    --primary-soft: rgba(99, 102, 241, 0.14);
+    --emerald: #10b981;
+    --emerald-soft: rgba(16, 185, 129, 0.14);
+    --glow: 0 20px 50px -15px rgba(99, 102, 241, 0.25);
   }
-  .price-card { display: flex; flex-direction: column; justify-content: space-between; background: #131c31; border: 1px solid rgba(148,163,184,0.16); border-radius: 18px; padding: 18px 15px; }
-  .card-footer-cta { margin-top: 12px; }
-  .selectable-card.is-selected { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124,58,237,0.65); }
-  .sel-indicator { display: none; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #7c3aed; color: #fff; }
-  .selectable-card.is-selected .sel-indicator { display: inline-block; }
-  .card-top-row { display: flex; justify-content: space-between; align-items: center; }
-  .mini-badge { font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #090d16; color: #94a3b8; }
-  .badge-pop { background: rgba(124,58,237,0.2); color: #c4b5fd; }
-  h1 { font-size: 24px; font-weight: 850; margin: 10px 0 6px; }
-  h3 { font-size: 18px; font-weight: 800; margin-top: 8px; }
-  .plan-sub, .muted { font-size: 13px; color: #94a3b8; }
-  .price-main { font-size: 24px; font-weight: 900; color: #10b981; margin: 10px 0; display: block; }
-  .feat-list { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
-  .feat-list li { display: flex; gap: 8px; }
-  .check { color: #10b981; font-weight: 800; }
-  input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 11px; border: 1px solid #334155; background: #090d16; color: #fff; font-size: 15px; margin-top: 8px; }
+
+  body.light {
+    --bg: #f6f8fc;
+    --bg-elev: #ffffff;
+    --card: #ffffff;
+    --card-solid: #ffffff;
+    --border: rgba(15, 23, 42, 0.1);
+    --border-strong: rgba(79, 70, 229, 0.35);
+    --text: #0f172a;
+    --muted: #475569;
+    --muted-2: #64748b;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-soft: rgba(79, 70, 229, 0.09);
+    --emerald: #059669;
+    --emerald-soft: rgba(5, 150, 105, 0.1);
+    --glow: 0 14px 34px -12px rgba(79, 70, 229, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(99, 102, 241, 0.14), transparent 42%),
+      radial-gradient(circle at 90% 8%, rgba(16, 185, 129, 0.1), transparent 38%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 18px; }
+
+  /* Top Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(14px);
+    background: rgba(7, 11, 20, 0.78);
+    border-bottom: 1px solid var(--border);
+  }
+  body.light .topbar { background: rgba(255, 255, 255, 0.84); }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--emerald));
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.55);
+  }
+  .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-solid);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 15px;
+    display: grid;
+    place-items: center;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #4f46e5);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow: 0 10px 24px -10px var(--primary);
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.94; transform: translateY(-1px); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .btn-outline:hover { background: var(--primary-soft); }
+  .full-w { width: 100%; }
+
+  .tabs-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(148, 163, 184, 0.08); }
+  .tab-btn.active {
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    border-color: var(--border-strong);
+  }
+  body.light .tab-btn.active { color: var(--primary); }
+
+  /* Main Panels */
+  main { padding: 28px 0 64px; }
+  .panel { display: none; animation: fadeIn 0.22s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Hero Layout */
+  .hero-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: var(--glow);
+    display: grid;
+    grid-template-columns: 1.35fr 0.9fr;
+    gap: 24px;
+    align-items: center;
+  }
+  @media (max-width: 820px) {
+    .hero-card { grid-template-columns: 1fr; padding: 20px; }
+  }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill-verified {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+  }
+  .pill-os {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    border: 1px solid var(--border-strong);
+  }
+  body.light .pill-os { color: var(--primary); }
+
+  h1 {
+    font-size: clamp(24px, 4vw, 32px);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin-top: 12px;
+    font-weight: 850;
+  }
+  .meta-line { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .hero-tagline { font-size: 15px; font-weight: 700; margin-top: 16px; color: var(--text); }
+  .hero-desc { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+  .metrics-4 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .metric-box {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 12px 14px;
+  }
+  .metric-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-2); font-weight: 700; }
+  .metric-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
+  .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .cta-stack { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .cta-main { flex: 1 1 230px; padding: 13px 16px; font-size: 14px; }
+
+  .hash-bar {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hash-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .mini-actions { display: flex; gap: 6px; }
+  .chip-btn {
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-solid);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s;
+  }
+  .chip-btn:hover { border-color: var(--border-strong); }
+
+  /* Console Preview Mockup */
+  .console-frame {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .console-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .console-brand { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .live-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+  }
+  .console-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .c-stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .c-stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .c-stat-v { font-size: 18px; font-weight: 800; margin-top: 4px; color: var(--primary-hover); }
+  body.light .c-stat-v { color: var(--primary); }
+  .c-stat-s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .c-row {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .c-status-bar {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: var(--primary-soft);
+    border: 1px solid var(--border-strong);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Section Headings & Grids */
+  .sec-head { margin-top: 34px; margin-bottom: 14px; }
+  .sec-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--primary-hover);
+  }
+  body.light .sec-kicker { color: var(--primary); }
+  .sec-title { font-size: 21px; font-weight: 800; letter-spacing: -0.015em; margin-top: 3px; }
+  .sec-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 780px) {
+    .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+  .card h3, .card h4 { font-size: 15px; font-weight: 750; margin-top: 10px; }
+  .card p { font-size: 13px; color: var(--muted); margin-top: 5px; }
+
+  .step-num {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    font-size: 12px;
+    font-weight: 800;
+    border: 1px solid var(--border-strong);
+  }
+  body.light .step-num { color: var(--primary); }
+
+  .nav-jump-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .jump-arrow { font-size: 18px; color: var(--primary-hover); font-weight: 800; }
+
+  /* Pricing Section */
+  .device-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+  }
+  .device-label { font-size: 13px; font-weight: 700; display: block; }
+  .device-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .device-input-wrap {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .device-input {
+    flex: 1 1 240px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev);
+    color: var(--text);
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
+  }
+  .device-input:focus { border-color: var(--primary-hover); }
+  .attach-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+  .price-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .price-card.featured {
+    border-color: var(--primary-hover);
+    box-shadow: var(--glow);
+    background: linear-gradient(180deg, rgba(99, 102, 241, 0.08), var(--card) 45%);
+  }
+  .mini-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--muted);
+  }
+  .badge-pop {
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    border: 1px solid var(--border-strong);
+  }
+  body.light .badge-pop { color: var(--primary); }
+  .price-card h3 { font-size: 18px; font-weight: 800; margin-top: 10px; }
+  .plan-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .price-row { display: flex; align-items: baseline; gap: 8px; margin: 14px 0; }
+  .price-main { font-size: 26px; font-weight: 900; color: var(--emerald); }
+  .price-old { font-size: 13px; color: var(--muted-2); text-decoration: line-through; }
+
+  .feat-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
+  .feat-list li { display: flex; align-items: flex-start; gap: 8px; }
+  .check { color: var(--emerald); font-weight: 800; }
+  .card-footer-cta { margin-top: 18px; }
+
+  /* Specs & Table */
+  .specs-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 860px) {
+    .specs-5 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .spec-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 12px;
+  }
+  .spec-k { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted-2); letter-spacing: 0.06em; }
+  .spec-v { font-size: 13px; font-weight: 800; margin-top: 4px; }
+
+  .notes-list { padding-left: 18px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--border); }
+  th { font-size: 11px; text-transform: uppercase; color: var(--muted-2); letter-spacing: 0.06em; }
+  .tag-latest {
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+  }
+  .muted-xs { font-size: 11px; color: var(--muted); }
+  .table-dl { color: var(--primary-hover); font-weight: 700; text-decoration: none; }
+  body.light .table-dl { color: var(--primary); }
+
+  /* Support & FAQ */
+  .support-layout { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
+  @media (max-width: 780px) {
+    .support-layout { grid-template-columns: 1fr; }
+  }
+  .admin-badge { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    border: 1px solid var(--border-strong);
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+  }
+  body.light .avatar { color: var(--primary); }
+  .faq-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .faq-q {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    padding: 15px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+  .faq-a {
+    display: none;
+    padding: 0 16px 15px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .faq-item.open .faq-a { display: block; }
+  .faq-item.open .faq-plus { transform: rotate(45deg); }
+  .faq-plus { font-size: 18px; color: var(--primary-hover); transition: transform 0.2s; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 0 32px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .foot-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 14px; }
+  .foot-links a, .foot-links button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .foot-links a:hover, .foot-links button:hover { color: var(--text); }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--card-solid);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    padding: 10px 15px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: var(--glow);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.22s;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
 </style>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap">
       <div class="nav-inner">
-        <a class="brand" href="/" onclick="switchTab('overview', this); return false;">
+        <a class="brand" href="#overview" onclick="openTab('overview'); return false;">
           <div class="brand-mark">${escapeHtml(APP_META.badgeText)}</div>
           <div>
-            <strong>${escapeHtml(APP_META.brand)}</strong>
-            <div class="muted" style="font-size:11px;">Official Distribution Portal</div>
+            <div class="brand-title">${escapeHtml(APP_META.brand)}</div>
+            <div class="brand-sub">Official Distribution Portal</div>
           </div>
         </a>
-        <a class="btn-primary" href="/download" onclick="bumpCount()">⬇ Download APK</a>
-      </div>
-      <div class="tabs-bar" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="overview" onclick="switchTab('overview', this)">Overview</button>
-        <button type="button" class="tab-btn" data-tab="plans" onclick="switchTab('plans', this)">Plans</button>
-        <button type="button" class="tab-btn" data-tab="releases" onclick="switchTab('releases', this)">Releases</button>
-        <button type="button" class="tab-btn" data-tab="support" onclick="switchTab('support', this)">Support</button>
-      </div>
-    </div>
-  </header>
-  <main class="wrap">
-    <section id="tab-overview" class="tab-panel active">
-      <div class="card">
-        <h1>${escapeHtml(APP_META.brand)} ${escapeHtml(APP_META.version)} Official APK</h1>
-        <p class="muted">${escapeHtml(APP_META.description)}</p>
-        <p class="muted" style="margin-top:8px;">Downloads: <strong id="dl-count">${downloads}</strong> • OS: ${escapeHtml(APP_META.minOs)}</p>
-        <div style="margin-top:12px;">
-          <a class="btn-primary full-w" href="/download" onclick="bumpCount()">⬇ Download ${escapeHtml(APP_META.brand)} APK</a>
+        <div class="nav-right">
+          <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle Theme">☀</button>
+          <a class="btn-primary" href="/download" onclick="bumpCount()">⬇ Download APK</a>
         </div>
       </div>
-      <div class="card">
-        <label for="device-id-input"><strong>Link Your Device ID (Optional)</strong></label>
-        <input id="device-id-input" type="text" placeholder="e.g. DEV-A35C9ECC" oninput="syncWhatsAppOrders()" />
+      <nav class="tabs-bar" aria-label="Primary Sections">
+        <button class="tab-btn active" data-tab="overview" onclick="openTab('overview')">Overview</button>
+        <button class="tab-btn" data-tab="pricing" onclick="openTab('pricing')">Pricing</button>
+        <button class="tab-btn" data-tab="releases" onclick="openTab('releases')">Releases &amp; Specs</button>
+        <button class="tab-btn" data-tab="support" onclick="openTab('support')">Support &amp; FAQ</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="panel active">
+      <div class="hero-card">
+        <div>
+          <div class="pill-row">
+            <span class="pill-verified">✔ OFFICIAL VERIFIED RELEASE</span>
+            <span class="pill-os">ANDROID</span>
+          </div>
+          <h1>${escapeHtml(APP_META.brand)} ${escapeHtml(
+    APP_META.version
+  )} Official APK</h1>
+          <div class="meta-line">${escapeHtml(
+            APP_META.publisher
+          )} • Updated ${escapeHtml(APP_META.updatedAt)}</div>
+
+          <p class="hero-tagline">${escapeHtml(APP_META.tagline)}</p>
+          <p class="hero-desc">${escapeHtml(APP_META.description)}</p>
+
+          <div class="metrics-4">
+            <div class="metric-box">
+              <div class="metric-lbl">Release</div>
+              <div class="metric-val">${escapeHtml(APP_META.version)}</div>
+              <div class="metric-sub">${escapeHtml(APP_META.build)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">Package Size</div>
+              <div class="metric-val">${escapeHtml(APP_META.fileSize)}</div>
+              <div class="metric-sub">${escapeHtml(APP_META.fileName)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">Minimum OS</div>
+              <div class="metric-val">${escapeHtml(APP_META.minOs)}</div>
+              <div class="metric-sub">${escapeHtml(APP_META.arch)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">Downloads</div>
+              <div class="metric-val" id="dl-count">${downloads}</div>
+              <div class="metric-sub">Device-Key Protected</div>
+            </div>
+          </div>
+
+          <div class="cta-stack">
+            <a class="btn-primary cta-main" href="/download" onclick="bumpCount()">
+              ⬇ Download ${escapeHtml(APP_META.brand)} ${escapeHtml(
+    APP_META.version
+  )} APK
+            </a>
+            <button class="btn-outline" onclick="openTab('pricing')">View Pricing Plans →</button>
+          </div>
+
+          <div class="hash-bar">
+            <div class="hash-text" id="sha-display">SHA-256: ${escapeHtml(
+              APP_META.sha256
+            )}</div>
+            <div class="mini-actions">
+              <button class="chip-btn" onclick="copySha()">Copy SHA-256</button>
+              <button class="chip-btn" onclick="copyShare()">Copy Share Link</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="console-frame">
+          <div class="console-head">
+            <div class="console-brand">
+              <span class="step-num">${escapeHtml(APP_META.badgeText)}</span>
+              <span>${escapeHtml(APP_META.brand)} Console</span>
+            </div>
+            <span class="live-pill">READY</span>
+          </div>
+          <div class="console-grid">
+            <div class="c-stat">
+              <div class="c-stat-k">Action Pace</div>
+              <div class="c-stat-v">Configurable</div>
+              <div class="c-stat-s">Safe interval presets</div>
+            </div>
+            <div class="c-stat">
+              <div class="c-stat-k">Safety Guard</div>
+              <div class="c-stat-v">Active</div>
+              <div class="c-stat-s">Cooldown &amp; jitter</div>
+            </div>
+          </div>
+          <div class="c-row">
+            <span>Target Apps</span>
+            <strong>TikTok &amp; TikTok Lite</strong>
+          </div>
+          <div class="c-row">
+            <span>License Binding</span>
+            <strong>1 Device Lock</strong>
+          </div>
+          <div class="c-status-bar">
+            Workflow Engine • Tap to Start / Pause
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-kicker">01 / Workflow Preview</div>
+        <h2 class="sec-title">Engineered for Speed, Control &amp; Account Safety</h2>
+        <p class="sec-sub">Clean automation controls, flexible license passes, and device-locked activation.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="step-num">01</span>
+          <h3>Smart Automation Console</h3>
+          <p>Start or pause workflows quickly with configurable intervals, cooldown protection, and clear run status.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">02</span>
+          <h3>Flexible Keys &amp; Plans</h3>
+          <p>Start with the starter option or unlock 7-Day, 30-Day Pro, or Lifetime keys directly via WhatsApp.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">03</span>
+          <h3>Device-Bound Security</h3>
+          <p>Each license key binds cleanly to your Android device ID with support for resets when switching phones.</p>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-kicker">02 / Quick Navigation</div>
+        <h2 class="sec-title">Explore Plans, Specs &amp; Setup Guide</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card nav-jump-card" onclick="openTab('pricing')">
+          <div>
+            <div class="sec-kicker">Licensing</div>
+            <h4>Compare 7-Day, 30-Day &amp; Lifetime Keys</h4>
+            <p>Attach your optional Device ID and order on WhatsApp in seconds.</p>
+          </div>
+          <span class="jump-arrow">→</span>
+        </div>
+        <div class="card nav-jump-card" onclick="openTab('releases')">
+          <div>
+            <div class="sec-kicker">Setup &amp; Builds</div>
+            <h4>Quick Install Guide, Specs &amp; Changelog</h4>
+            <p>3-step Android setup, system requirements, and release history.</p>
+          </div>
+          <span class="jump-arrow">→</span>
+        </div>
       </div>
     </section>
 
-    <section id="tab-plans" class="tab-panel">
-      <div class="plans-grid">
+    <!-- TAB 2: PRICING -->
+    <section id="tab-pricing" class="panel">
+      <div class="sec-kicker">Official Licensing</div>
+      <h2 class="sec-title">Simple, Transparent Plans</h2>
+      <p class="sec-sub">Each license key activates on 1 Android device for TikTok &amp; TikTok Lite automation.</p>
+
+      <div class="device-box" style="margin-top: 16px;">
+        <label class="device-label" for="device-id-input">Link Your ${escapeHtml(
+          APP_META.brand
+        )} Device ID (Optional)</label>
+        <div class="device-hint">Enter your Device ID from the app so it automatically attaches to your WhatsApp order message.</div>
+        <div class="device-input-wrap">
+          <input
+            id="device-id-input"
+            class="device-input"
+            type="text"
+            placeholder="e.g. DEV-9A4F-82C1 (Optional)"
+            oninput="syncWhatsAppOrders()"
+          />
+          <span class="attach-tag" id="device-status">Auto-attaches to order</span>
+        </div>
+      </div>
+
+      <div class="pricing-grid">
         ${planCardsHtml}
       </div>
-    </section>
 
-    <section id="tab-releases" class="tab-panel">
-      <div class="card">
-        <h3>Release Notes (${escapeHtml(latestRelease.version)})</h3>
-        <p class="muted" style="margin-top:4px;">${escapeHtml(latestRelease.build)} • ${escapeHtml(latestRelease.date)} • ${escapeHtml(latestRelease.size)}</p>
-        <ul style="padding-left:18px; margin-top:8px; color:#94a3b8; font-size:13px;">${latestNotesHtml}</ul>
+      <div class="grid-3" style="margin-top: 16px;">
+        <div class="card">
+          <h4>Hardware-Bound Keys</h4>
+          <p>Keys lock to a single device ID to prevent unauthorized sharing.</p>
+        </div>
+        <div class="card">
+          <h4>Fast WhatsApp Orders</h4>
+          <p>Pre-filled order messages make requesting keys quick and clear.</p>
+        </div>
+        <div class="card">
+          <h4>Device Reset Support</h4>
+          <p>Upgrading or resetting your phone? Contact support to unbind your key.</p>
+        </div>
       </div>
     </section>
 
-    <section id="tab-support" class="tab-panel">
-      <div class="card">
-        <h3>Support &amp; Activation</h3>
-        <p class="muted" style="margin-top:6px;">Publisher: ${escapeHtml(APP_META.publisher)} • Hours: ${escapeHtml(APP_META.supportHours)}</p>
-        <div style="margin-top:12px;">
-          <a class="btn-primary full-w order-wa-btn" data-plan="Pro Membership" data-price="" href="${buildWaUrl(
-            `Hello ${APP_META.brand}, I need help with activation.`
-          )}" target="_blank" rel="noopener">Chat on WhatsApp →</a>
+    <!-- TAB 3: RELEASES & SPECS -->
+    <section id="tab-releases" class="panel">
+      <div class="sec-kicker">Setup, Specifications &amp; Builds</div>
+      <h2 class="sec-title">Quick Install &amp; Release Notes</h2>
+      <p class="sec-sub">Follow the 3 steps below to install, enable permissions, and activate your license.</p>
+
+      <div class="grid-3" style="margin-top: 16px;">
+        <div class="card">
+          <span class="step-num">01</span>
+          <h3>Download Official APK</h3>
+          <p>Download <strong>${escapeHtml(
+            APP_META.fileName
+          )}</strong> (${escapeHtml(APP_META.fileSize)}) and allow install from browser.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">02</span>
+          <h3>Enable Permissions</h3>
+          <p>Grant Accessibility &amp; Overlay permissions in Android settings so workflows can run.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">03</span>
+          <h3>Verify License Key</h3>
+          <p>Open ${escapeHtml(
+            APP_META.brand
+          )}, enter your license key, and start automating safely.</p>
+        </div>
+      </div>
+
+      <div class="specs-5">
+        <div class="spec-item">
+          <div class="spec-k">Operating System</div>
+          <div class="spec-v">${escapeHtml(APP_META.minOs)}</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">Memory (RAM)</div>
+          <div class="spec-v">${escapeHtml(APP_META.ramReq)}</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">Disk Space</div>
+          <div class="spec-v">${escapeHtml(APP_META.storageReq)}</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">Permissions</div>
+          <div class="spec-v">${escapeHtml(APP_META.permissionsReq)}</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">Key Security</div>
+          <div class="spec-v">${escapeHtml(APP_META.securitySpec)}</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 16px;">
+        <div class="card">
+          <div class="sec-kicker">Changelog</div>
+          <h3>What's New in ${escapeHtml(latestRelease.version)}</h3>
+          <div class="muted-xs">Released ${escapeHtml(latestRelease.date)}</div>
+          <ul class="notes-list">${latestNotesHtml}</ul>
+        </div>
+        <div class="card">
+          <div class="sec-kicker">Builds</div>
+          <h3>Published Builds Archive</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Size</th>
+                <th>Package</th>
+              </tr>
+            </thead>
+            <tbody>${buildsRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SUPPORT & FAQ -->
+    <section id="tab-support" class="panel">
+      <div class="sec-kicker">Official Help Center</div>
+      <h2 class="sec-title">Customer Support &amp; FAQ</h2>
+      <p class="sec-sub">Reach out for license activation, renewals, or device resets.</p>
+
+      <div class="support-layout" style="margin-top: 16px;">
+        <div class="card">
+          <div class="admin-badge">
+            <div class="avatar">${escapeHtml(APP_META.badgeText)}</div>
+            <div>
+              <h3 style="margin-top:0;">${escapeHtml(APP_META.publisher)}</h3>
+              <div class="muted-xs">Official License &amp; Support • ${escapeHtml(
+                APP_META.supportHours
+              )}</div>
+            </div>
+          </div>
+          <p style="margin-top:12px;">
+            Send your selected plan and Device ID on WhatsApp for quick assistance with key activation or transfers.
+          </p>
+          <a
+            class="btn-primary full-w"
+            style="margin-top: 16px;"
+            href="${buildWaUrl(
+              `Hello ${APP_META.brand} Support, I need help with ShanFlow.`
+            )}"
+            target="_blank"
+            rel="noopener"
+          >
+            Chat on WhatsApp (+${escapeHtml(APP_META.whatsappNumber)})
+          </a>
+        </div>
+
+        <div>
+          <div class="faq-item open">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>How do I activate my ${escapeHtml(APP_META.brand)} license?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              Install the APK, open ${escapeHtml(
+                APP_META.brand
+              )}, copy your Device ID, and request a key on the Pricing tab. Once activated, enter your key inside the app.
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>Can I move my license to another phone?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              Yes. Each key binds to one device at a time—contact WhatsApp support with your license key to request a device reset.
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>Which apps does ${escapeHtml(APP_META.brand)} support?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              ${escapeHtml(
+                APP_META.brand
+              )} is designed for Android 8.0+ devices and supports both TikTok and TikTok Lite workflows.
+            </div>
+          </div>
         </div>
       </div>
     </section>
   </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <div>© ${new Date().getFullYear()} ${escapeHtml(
+    APP_META.brand
+  )} by ${escapeHtml(APP_META.publisher)}. All rights reserved.</div>
+      <div class="foot-links">
+        <button onclick="openTab('overview')">Overview</button>
+        <button onclick="openTab('pricing')">Pricing</button>
+        <button onclick="openTab('releases')">Releases &amp; Specs</button>
+        <button onclick="openTab('support')">Support &amp; FAQ</button>
+        <a href="/config.json" target="_blank" rel="noopener">Config JSON</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
   <script>
     const WA_NUM = ${JSON.stringify(APP_META.whatsappNumber)};
     const BRAND = ${JSON.stringify(APP_META.brand)};
-    function switchTab(tabName, btnEl) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    const SHA_HASH = ${JSON.stringify(APP_META.sha256)};
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function openTab(name) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      const targetPanel = document.getElementById('tab-' + tabName);
-      if (targetPanel) targetPanel.classList.add('active');
-      if (btnEl && btnEl.classList.contains('tab-btn')) {
-        btnEl.classList.add('active');
-      } else {
-        const matchBtn = document.querySelector('.tab-btn[data-tab="' + tabName + '"]');
-        if (matchBtn) matchBtn.classList.add('active');
-      }
+      const panel = document.getElementById('tab-' + name);
+      const btn = document.querySelector('[data-tab="' + name + '"]');
+      if (panel) panel.classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function selectCard(el) {
-      document.querySelectorAll('.selectable-card').forEach(c => c.classList.remove('is-selected'));
-      if (el) el.classList.add('is-selected');
+
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+      const isLight = document.body.classList.contains('light');
+      document.getElementById('theme-btn').textContent = isLight ? '🌙' : '☀';
     }
-    function selectAction(el) {
-      if (el) el.style.opacity = '0.92';
-    }
+
     function bumpCount() {
       const el = document.getElementById('dl-count');
       if (el) el.textContent = String(parseInt(el.textContent || '0', 10) + 1);
     }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + ' copied!'));
+      } else {
+        showToast(label + ' ready');
+      }
+    }
+
+    function copySha() {
+      copyText(SHA_HASH, 'SHA-256');
+    }
+
+    function copyShare() {
+      copyText(window.location.href, 'Portal link');
+    }
+
     function syncWhatsAppOrders() {
-      const devId = (document.getElementById('device-id-input')?.value || '').trim();
+      const input = document.getElementById('device-id-input');
+      const status = document.getElementById('device-status');
+      const devId = (input ? input.value : '').trim();
+
+      if (status) {
+        status.textContent = devId ? 'Attached: ' + devId : 'Auto-attaches to order';
+      }
+
       document.querySelectorAll('.order-wa-btn').forEach(btn => {
         const plan = btn.getAttribute('data-plan') || 'Plan';
         const price = btn.getAttribute('data-price') || '';
         let msg = 'Hello ' + BRAND + ', I want to order ' + plan + (price ? ' (' + price + ')' : '') + '.';
-        if (devId) msg += ' Device ID: ' + devId;
+        if (devId) {
+          msg += ' Device ID: ' + devId;
+        }
         btn.href = 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(msg);
       });
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      if (item) item.classList.toggle('open');
     }
   </script>
 </body>
@@ -897,5 +1896,7 @@ function renderPortalHtml(downloads) {
 }
 
 function buildWaUrl(text) {
-  return `https://wa.me/${APP_META.whatsappNumber}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${APP_META.whatsappNumber}?text=${encodeURIComponent(
+    text
+  )}`;
 }
