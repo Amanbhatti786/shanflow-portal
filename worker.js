@@ -38,7 +38,7 @@ const APP_META = {
       id: "trial",
       name: "Free Starter",
       subtitle: "Built into APK • No Card Needed",
-      priceLabel: "PKR 0",
+      priceLabel: "FREE",
       comparePrice: "",
       badge: "STARTER",
       popular: false,
