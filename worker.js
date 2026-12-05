@@ -4,7 +4,9 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const TOP_TICKER_TEXT = "Join Our Whatsapp Community For Latest Updates & Offers";
+const WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029VbDvJtl5a242cAW6DF2s";
+const TOP_TICKER_TEXT =
+  "Join Our Whatsapp Community For Latest Updates & Offers · Follow the Shanflow Updates channel on WhatsApp";
 
 const APP_META = {
   brand: "ShanFlow",
@@ -28,6 +30,7 @@ const APP_META = {
   apkUrl:
     "https://github.com/Amanbhatti786/shanflow-portal/releases/download/2.0/app-debug.apk",
   whatsappNumber: "923273301853",
+  whatsappChannelUrl: WHATSAPP_CHANNEL_URL,
   supportHours: "10:00 AM – 11:00 PM PKT",
   adminSecret: "Allah@12345",
   plans: [
@@ -169,6 +172,7 @@ export default {
         arch: APP_META.arch,
         sha256: APP_META.sha256,
         downloadUrl: "/download",
+        whatsappChannelUrl: APP_META.whatsappChannelUrl,
         downloads,
         plans: APP_META.plans,
         releases: APP_META.releases,
@@ -512,31 +516,38 @@ function renderAdminHtml() {
     background: #09090f; color: #f8fafc;
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  .top-ticker {
-    width: 100%; overflow: hidden; background: linear-gradient(90deg, #16102c, #111827, #0c241c);
-    border-bottom: 1px solid rgba(168, 85, 247, 0.35); padding: 8px 0;
+  .top-ticker-link {
+    display: block; text-decoration: none; width: 100%; overflow: hidden;
+    background: linear-gradient(90deg, #1b1035, #121524, #0b291e);
+    border-bottom: 1px solid rgba(192, 132, 252, 0.35); padding: 8px 0;
   }
   .ticker-track {
-    display: inline-block; white-space: nowrap; padding-left: 100%;
-    animation: tickerScroll 18s linear infinite; font-size: 12px; font-weight: 700; color: #e9d5ff;
+    display: flex; width: max-content; white-space: nowrap;
+    animation: tickerScroll 20s linear infinite; font-size: 12px; font-weight: 700; color: #f3e8ff;
   }
+  .ticker-track span { padding-right: 48px; }
   @keyframes tickerScroll {
     0% { transform: translateX(0); }
-    100% { transform: translateX(-100%); }
+    100% { transform: translateX(-50%); }
   }
   .wrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 48px; }
   .card {
-    background: #131624; border: 1px solid rgba(168, 85, 247, 0.25);
+    background: linear-gradient(180deg, rgba(24, 19, 44, 0.96), rgba(16, 20, 34, 0.96));
+    border: 1px solid rgba(168, 85, 247, 0.28);
     border-radius: 20px; padding: 18px 16px; margin-bottom: 14px;
-    box-shadow: 0 18px 40px -20px rgba(124, 58, 237, 0.35);
+    box-shadow: 0 20px 44px -22px rgba(147, 51, 234, 0.42);
   }
-  h1 { font-size: 20px; font-weight: 850; margin: 0 0 6px; }
+  h1 {
+    font-size: 20px; font-weight: 850; margin: 0 0 6px;
+    background: linear-gradient(90deg, #c084fc, #38bdf8, #4ade80);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
   h2 { font-size: 15px; font-weight: 800; margin: 0 0 10px; color: #c084fc; }
   p { font-size: 13px; color: #94a3b8; margin: 0 0 14px; line-height: 1.5; }
   .grid { display: grid; gap: 12px; }
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; font-weight: 600; }
+  label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
   input, select {
     width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px;
     border: 1px solid rgba(168, 85, 247, 0.3); background: #09090f;
@@ -567,7 +578,12 @@ function renderAdminHtml() {
 </style>
 </head>
 <body>
-  <div class="top-ticker"><div class="ticker-track">✦ ${escapeHtml(TOP_TICKER_TEXT)} &nbsp;&nbsp;&nbsp; • &nbsp;&nbsp;&nbsp; ✦ ${escapeHtml(TOP_TICKER_TEXT)}</div></div>
+  <a class="top-ticker-link" href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" target="_blank" rel="noopener">
+    <div class="ticker-track">
+      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
+      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
+    </div>
+  </a>
   <div class="wrap">
     <div class="card">
       <h1>ShanFlow Pro Membership Admin</h1>
@@ -831,10 +847,10 @@ function renderPortalHtml(downloads) {
   :root {
     --bg: #09090f;
     --bg-elev: #11131e;
-    --card: #131624;
+    --card: linear-gradient(180deg, rgba(24, 19, 44, 0.94), rgba(16, 20, 34, 0.96));
     --card-solid: #151929;
-    --border: rgba(168, 85, 247, 0.22);
-    --border-strong: rgba(192, 132, 252, 0.45);
+    --border: rgba(168, 85, 247, 0.24);
+    --border-strong: rgba(192, 132, 252, 0.48);
     --text: #f8fafc;
     --muted: #94a3b8;
     --muted-2: #64748b;
@@ -843,7 +859,7 @@ function renderPortalHtml(downloads) {
     --primary-soft: rgba(147, 51, 234, 0.16);
     --emerald: #22c55e;
     --emerald-soft: rgba(34, 197, 94, 0.15);
-    --glow: 0 20px 50px -15px rgba(147, 51, 234, 0.28);
+    --glow: 0 22px 52px -16px rgba(147, 51, 234, 0.32);
   }
 
   body.light {
@@ -868,8 +884,8 @@ function renderPortalHtml(downloads) {
   html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
   body {
     background:
-      radial-gradient(circle at 15% 0%, rgba(147, 51, 234, 0.16), transparent 42%),
-      radial-gradient(circle at 88% 8%, rgba(34, 197, 94, 0.11), transparent 38%),
+      radial-gradient(circle at 16% 0%, rgba(168, 85, 247, 0.2), transparent 44%),
+      radial-gradient(circle at 88% 8%, rgba(34, 197, 94, 0.14), transparent 40%),
       var(--bg);
     color: var(--text);
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -878,23 +894,25 @@ function renderPortalHtml(downloads) {
     -webkit-font-smoothing: antialiased;
   }
 
-  .top-ticker {
-    width: 100%; overflow: hidden;
-    background: linear-gradient(90deg, #17102e, #121524, #0d261d);
-    border-bottom: 1px solid var(--border); padding: 7px 0;
+  .top-ticker-link {
+    display: block; text-decoration: none; width: 100%; overflow: hidden;
+    background: linear-gradient(90deg, #1b1035, #121524, #0b291e);
+    border-bottom: 1px solid var(--border); padding: 8px 0;
   }
   .ticker-track {
-    display: inline-block; white-space: nowrap; padding-left: 100%;
-    animation: tickerScroll 18s linear infinite;
-    font-size: 11.5px; font-weight: 700; color: #e9d5ff;
+    display: flex; width: max-content; white-space: nowrap;
+    animation: tickerScroll 20s linear infinite;
+    font-size: 12px; font-weight: 700; color: #f3e8ff;
   }
-  body.light .top-ticker {
+  .ticker-track span { padding-right: 48px; }
+  .top-ticker-link:hover .ticker-track { animation-play-state: paused; }
+  body.light .top-ticker-link {
     background: linear-gradient(90deg, #f3e8ff, #f8fafc, #dcfce7);
   }
   body.light .ticker-track { color: #581c87; }
   @keyframes tickerScroll {
     0% { transform: translateX(0); }
-    100% { transform: translateX(-100%); }
+    100% { transform: translateX(-50%); }
   }
 
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 12px; }
@@ -907,7 +925,7 @@ function renderPortalHtml(downloads) {
   .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; min-width: 0; }
   .brand-mark {
     width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px;
-    background: linear-gradient(135deg, var(--primary), var(--emerald));
+    background: linear-gradient(135deg, #a855f7, #22c55e);
     color: #ffffff; font-weight: 900; font-size: 14px; display: grid; place-items: center;
   }
   .brand-title { font-weight: 800; font-size: 15px; line-height: 1.15; }
@@ -919,10 +937,16 @@ function renderPortalHtml(downloads) {
     display: grid; place-items: center;
   }
   .btn-primary {
-    background: linear-gradient(135deg, var(--primary), #6d28d9); color: #ffffff;
+    background: linear-gradient(135deg, #9333ea, #6d28d9); color: #ffffff;
     border: none; border-radius: 12px; padding: 9px 12px; font-weight: 700; font-size: 12px;
     white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex;
     align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-emerald-cta {
+    background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16;
+    border: none; border-radius: 12px; padding: 11px 14px; font-weight: 800; font-size: 13px;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px; width: 100%; margin-top: 12px;
   }
   .btn-outline {
     background: transparent; color: var(--text); border: 1px solid var(--border-strong);
@@ -942,7 +966,7 @@ function renderPortalHtml(downloads) {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .tab-btn.active {
-    background: linear-gradient(135deg, var(--primary), #6d28d9); color: #ffffff;
+    background: linear-gradient(135deg, #9333ea, #6d28d9); color: #ffffff;
     border-color: var(--primary-hover);
     box-shadow: 0 6px 18px -6px var(--primary), inset 0 -2px 0 var(--emerald);
   }
@@ -964,20 +988,26 @@ function renderPortalHtml(downloads) {
   .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .pill-verified {
     font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-    background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(34, 197, 94, 0.3);
+    background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(34, 197, 94, 0.32);
   }
   .pill-os {
     font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
     background: var(--primary-soft); color: var(--primary-hover); border: 1px solid var(--border-strong);
   }
-  h1 { font-size: clamp(22px, 4vw, 32px); line-height: 1.18; margin-top: 12px; font-weight: 850; }
+  h1 {
+    font-size: clamp(22px, 4vw, 32px); line-height: 1.18; margin-top: 12px; font-weight: 850;
+    background: linear-gradient(90deg, #c084fc, #38bdf8, #4ade80);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
   .meta-line { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .hero-tagline { font-size: 15px; font-weight: 700; margin-top: 14px; color: var(--text); }
+  .hero-tagline { font-size: 15px; font-weight: 700; margin-top: 14px; color: #e9d5ff; }
+  body.light .hero-tagline { color: var(--text); }
   .hero-desc { font-size: 13.5px; color: var(--muted); margin-top: 6px; }
   .metrics-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
   .metric-box { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 15px; padding: 12px 14px; }
   .metric-lbl { font-size: 10px; text-transform: uppercase; color: var(--muted-2); font-weight: 700; }
-  .metric-val { font-size: 16px; font-weight: 800; margin-top: 3px; }
+  .metric-val { font-size: 16px; font-weight: 800; margin-top: 3px; color: #f3e8ff; }
+  body.light .metric-val { color: var(--text); }
   .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cta-stack { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .cta-main { flex: 1 1 210px; padding: 12px 14px; font-size: 13.5px; white-space: normal; }
@@ -999,23 +1029,31 @@ function renderPortalHtml(downloads) {
   .console-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
   .c-stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 11px; }
   .c-stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-  .c-stat-v { font-size: 16px; font-weight: 800; margin-top: 4px; color: var(--primary-hover); }
+  .c-stat-v { font-size: 16px; font-weight: 800; margin-top: 4px; color: #4ade80; }
   .c-stat-s { font-size: 11px; color: var(--muted); margin-top: 2px; }
   .c-row { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 12px; }
-  .c-status-bar { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--primary-soft); border: 1px solid var(--border-strong); text-align: center; font-size: 12px; font-weight: 700; }
+  .c-status-bar { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--primary-soft); border: 1px solid var(--border-strong); text-align: center; font-size: 12px; font-weight: 700; color: #e9d5ff; }
+  body.light .c-status-bar { color: var(--text); }
   .sec-head { margin-top: 28px; margin-bottom: 12px; }
-  .sec-kicker { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--primary-hover); }
-  .sec-title { font-size: 20px; font-weight: 800; margin-top: 3px; }
+  .sec-kicker { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #c084fc; }
+  .sec-title {
+    font-size: 20px; font-weight: 800; margin-top: 3px;
+    background: linear-gradient(90deg, #e9d5ff, #4ade80);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  body.light .sec-title { background: none; -webkit-text-fill-color: var(--text); }
   .sec-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   @media (max-width: 780px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
-  .card h3, .card h4 { font-size: 15px; font-weight: 750; margin-top: 10px; }
+  .channel-highlight { border-color: rgba(34, 197, 94, 0.38); box-shadow: 0 18px 40px -22px rgba(34, 197, 94, 0.35); }
+  .card h3, .card h4 { font-size: 15px; font-weight: 750; margin-top: 10px; color: #f8fafc; }
+  body.light .card h3, body.light .card h4 { color: var(--text); }
   .card p { font-size: 13px; color: var(--muted); margin-top: 5px; }
   .step-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-hover); font-size: 12px; font-weight: 800; border: 1px solid var(--border-strong); }
   .nav-jump-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; text-align: left; }
-  .jump-arrow { font-size: 18px; color: var(--primary-hover); font-weight: 800; }
+  .jump-arrow { font-size: 18px; color: #4ade80; font-weight: 800; }
   .device-box { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 16px; }
   .device-label { font-size: 13px; font-weight: 700; display: block; }
   .device-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -1025,40 +1063,41 @@ function renderPortalHtml(downloads) {
   .pricing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   @media (max-width: 780px) { .pricing-grid { grid-template-columns: 1fr; } }
   .price-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; }
-  .price-card.featured { border-color: var(--primary-hover); box-shadow: var(--glow); }
-  .mini-badge { font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: var(--muted); }
-  .badge-pop { background: var(--primary-soft); color: var(--primary-hover); border: 1px solid var(--border-strong); }
+  .price-card.featured { border-color: #c084fc; box-shadow: var(--glow); }
+  .mini-badge { font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: #e2e8f0; }
+  .badge-pop { background: var(--primary-soft); color: #e9d5ff; border: 1px solid var(--border-strong); }
   .price-card h3 { font-size: 18px; font-weight: 800; margin-top: 10px; }
   .plan-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .price-row { display: flex; align-items: baseline; gap: 8px; margin: 14px 0; }
-  .price-main { font-size: 24px; font-weight: 900; color: var(--emerald); }
+  .price-main { font-size: 24px; font-weight: 900; color: #4ade80; }
   .price-old { font-size: 13px; color: var(--muted-2); text-decoration: line-through; }
   .feat-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
   .feat-list li { display: flex; align-items: flex-start; gap: 8px; }
-  .check { color: var(--emerald); font-weight: 800; }
+  .check { color: #4ade80; font-weight: 800; }
   .card-footer-cta { margin-top: 16px; }
   .specs-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
   @media (max-width: 860px) { .specs-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .spec-item { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 12px; }
   .spec-k { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted-2); }
-  .spec-v { font-size: 13px; font-weight: 800; margin-top: 4px; }
+  .spec-v { font-size: 13px; font-weight: 800; margin-top: 4px; color: #f3e8ff; }
+  body.light .spec-v { color: var(--text); }
   .notes-list { padding-left: 18px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
   th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--border); }
   th { font-size: 11px; text-transform: uppercase; color: var(--muted-2); }
   .tag-latest { margin-left: 6px; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--emerald-soft); color: var(--emerald); }
   .muted-xs { font-size: 11px; color: var(--muted); }
-  .table-dl { color: var(--primary-hover); font-weight: 700; text-decoration: none; }
+  .table-dl { color: #4ade80; font-weight: 700; text-decoration: none; }
   .support-layout { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
   @media (max-width: 780px) { .support-layout { grid-template-columns: 1fr; } }
   .admin-badge { display: flex; align-items: center; gap: 12px; }
-  .avatar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: var(--primary-soft); color: var(--primary-hover); border: 1px solid var(--border-strong); font-weight: 900; display: grid; place-items: center; }
+  .avatar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: var(--primary-soft); color: #c084fc; border: 1px solid var(--border-strong); font-weight: 900; display: grid; place-items: center; }
   .faq-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
   .faq-q { width: 100%; background: transparent; border: none; color: var(--text); padding: 15px 16px; font-size: 14px; font-weight: 700; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
   .faq-a { display: none; padding: 0 16px 15px; font-size: 13px; color: var(--muted); }
   .faq-item.open .faq-a { display: block; }
   .faq-item.open .faq-plus { transform: rotate(45deg); }
-  .faq-plus { font-size: 18px; color: var(--primary-hover); }
+  .faq-plus { font-size: 18px; color: #4ade80; }
   footer { border-top: 1px solid var(--border); padding: 20px 0 32px; font-size: 12px; color: var(--muted); }
   .foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
   .foot-links { display: flex; flex-wrap: wrap; gap: 14px; }
@@ -1068,7 +1107,12 @@ function renderPortalHtml(downloads) {
 </style>
 </head>
 <body>
-  <div class="top-ticker"><div class="ticker-track">✦ ${escapeHtml(TOP_TICKER_TEXT)} &nbsp;&nbsp;&nbsp; • &nbsp;&nbsp;&nbsp; ✦ ${escapeHtml(TOP_TICKER_TEXT)}</div></div>
+  <a class="top-ticker-link" href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" target="_blank" rel="noopener">
+    <div class="ticker-track">
+      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
+      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
+    </div>
+  </a>
   <header class="topbar">
     <div class="wrap">
       <div class="nav-inner">
@@ -1204,10 +1248,13 @@ function renderPortalHtml(downloads) {
           <h3>Flexible Keys &amp; Plans</h3>
           <p>Start with the starter option or unlock 7-Day or 30-Day Pro keys directly via WhatsApp.</p>
         </div>
-        <div class="card">
+        <div class="card channel-highlight">
           <span class="step-num">03</span>
-          <h3>Device-Bound Security</h3>
-          <p>Each license key binds cleanly to your Android device ID with support for resets when switching phones.</p>
+          <h3>ShanFlow Updates Channel</h3>
+          <p>Latest updates, offers, aur new builds ke liye hamara WhatsApp channel follow karein.</p>
+          <a class="btn-emerald-cta" href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" target="_blank" rel="noopener">
+            Follow ShanFlow Updates Channel →
+          </a>
         </div>
       </div>
 
@@ -1357,7 +1404,7 @@ function renderPortalHtml(downloads) {
       <p class="sec-sub">Reach out for license activation, renewals, or device resets.</p>
 
       <div class="support-layout" style="margin-top: 16px;">
-        <div class="card">
+        <div class="card channel-highlight">
           <div class="admin-badge">
             <div class="avatar">${escapeHtml(APP_META.badgeText)}</div>
             <div>
@@ -1380,6 +1427,14 @@ function renderPortalHtml(downloads) {
             rel="noopener"
           >
             Chat on WhatsApp (+${escapeHtml(APP_META.whatsappNumber)})
+          </a>
+          <a
+            class="btn-emerald-cta"
+            href="${escapeHtml(WHATSAPP_CHANNEL_URL)}"
+            target="_blank"
+            rel="noopener"
+          >
+            Follow ShanFlow Updates Channel →
           </a>
         </div>
 
@@ -1430,6 +1485,7 @@ function renderPortalHtml(downloads) {
         <button onclick="openTab('pricing')">Pricing</button>
         <button onclick="openTab('releases')">Releases &amp; Specs</button>
         <button onclick="openTab('support')">Support &amp; FAQ</button>
+        <a href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" target="_blank" rel="noopener">Updates Channel</a>
         <a href="/config.json" target="_blank" rel="noopener">Config JSON</a>
       </div>
     </div>
