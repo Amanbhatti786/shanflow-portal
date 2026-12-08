@@ -5,8 +5,8 @@ const CORS_HEADERS = {
 };
 
 const WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029VbDvJtl5a242cAW6DF2s";
-const TOP_TICKER_TEXT =
-  "Join Our Whatsapp Community For Latest Updates & Offers · Follow the Shanflow Updates channel on WhatsApp";
+const DEFAULT_HIGHLIGHTS_LINE =
+  "Highlights: Daily New Updates & Offers · Follow the Shanflow Updates channel on WhatsApp";
 
 const APP_META = {
   brand: "ShanFlow",
@@ -32,7 +32,6 @@ const APP_META = {
   whatsappNumber: "923273301853",
   whatsappChannelUrl: WHATSAPP_CHANNEL_URL,
   supportHours: "10:00 AM – 11:00 PM PKT",
-  adminSecret: "Allah@12345",
   plans: [
     {
       id: "trial",
@@ -99,6 +98,25 @@ const APP_META = {
   ],
 };
 
+function getAdminSecret(env) {
+  return String((env && env.ADMIN_SECRET) || "").trim();
+}
+
+function isAuthorizedAdmin(request, env) {
+  const secret = getAdminSecret(env);
+  if (!secret) return false;
+  const auth = request.headers.get("Authorization") || "";
+  return auth === `Bearer ${secret}`;
+}
+
+async function getHighlightsLine(env) {
+  try {
+    const saved = await env.LICENSES_KV.get("highlights_line");
+    if (saved && saved.trim()) return saved.trim();
+  } catch (_) {}
+  return DEFAULT_HIGHLIGHTS_LINE;
+}
+
 function computeMembershipMetrics(record) {
   const now = Date.now();
   const actIso = record.activation_date || record.created_at || new Date(now).toISOString();
@@ -147,11 +165,13 @@ export default {
     }
 
     if (url.pathname === "/admin") {
-      return new Response(renderAdminHtml(), {
+      const highlightsLine = await getHighlightsLine(env);
+      return new Response(renderAdminHtml(highlightsLine), {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "X-Robots-Tag": "noindex, no-follow",
         },
       });
     }
@@ -161,6 +181,7 @@ export default {
         (await env.LICENSES_KV.get("downloads_count")) || "0",
         10
       );
+      const highlightsLine = await getHighlightsLine(env);
       return jsonResponse({
         brand: APP_META.brand,
         publisher: APP_META.publisher,
@@ -173,6 +194,7 @@ export default {
         sha256: APP_META.sha256,
         downloadUrl: "/download",
         whatsappChannelUrl: APP_META.whatsappChannelUrl,
+        highlightsLine,
         downloads,
         plans: APP_META.plans,
         releases: APP_META.releases,
@@ -194,10 +216,12 @@ export default {
         (await env.LICENSES_KV.get("downloads_count")) || "0",
         10
       );
+      const highlightsLine = await getHighlightsLine(env);
       return jsonResponse({
         downloads,
         version: APP_META.version,
         build: APP_META.build,
+        highlightsLine,
       });
     }
 
@@ -289,14 +313,34 @@ export default {
     }
 
     if (url.pathname === "/api/admin/key" && request.method === "POST") {
-      const auth = request.headers.get("Authorization") || "";
-      if (auth !== `Bearer ${APP_META.adminSecret}`) {
-        return jsonResponse({ error: "Unauthorized" }, 401);
+      if (!isAuthorizedAdmin(request, env)) {
+        return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
       }
 
       try {
         const body = await request.json();
         const action = body.action || "create";
+
+        if (action === "get_highlights") {
+          const highlightsLine = await getHighlightsLine(env);
+          return jsonResponse({ ok: true, highlights_line: highlightsLine });
+        }
+
+        if (action === "set_highlights") {
+          const nextText = String(body.highlights_line || "").trim();
+          if (!nextText) {
+            return jsonResponse(
+              { ok: false, message: "Highlights text khali nahi ho sakta." },
+              400
+            );
+          }
+          await env.LICENSES_KV.put("highlights_line", nextText);
+          return jsonResponse({
+            ok: true,
+            message: "Daily highlights updated",
+            highlights_line: nextText,
+          });
+        }
 
         if (action === "list") {
           const listRes = await env.LICENSES_KV.list({ prefix: "lic:" });
@@ -466,6 +510,23 @@ export default {
           });
         }
 
+        if (action === "delete") {
+          const key = String(body.license_key || "").trim().toUpperCase();
+          if (!key) {
+            return jsonResponse({ ok: false, message: "Key is required" }, 400);
+          }
+          const raw = await env.LICENSES_KV.get(`lic:${key}`);
+          if (!raw) {
+            return jsonResponse({ ok: false, message: "Key not found" }, 404);
+          }
+          await env.LICENSES_KV.delete(`lic:${key}`);
+          return jsonResponse({
+            ok: true,
+            message: "Key permanently deleted",
+            license_key: key,
+          });
+        }
+
         return jsonResponse({ ok: false, message: "Unsupported action" }, 400);
       } catch (e) {
         return jsonResponse(
@@ -479,7 +540,8 @@ export default {
       (await env.LICENSES_KV.get("downloads_count")) || "0",
       10
     );
-    return new Response(renderPortalHtml(downloads), {
+    const highlightsLine = await getHighlightsLine(env);
+    return new Response(renderPortalHtml(downloads, highlightsLine), {
       status: 200,
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
@@ -501,7 +563,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function renderAdminHtml() {
+function renderAdminHtml(highlightsLine) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -526,6 +588,7 @@ function renderAdminHtml() {
     animation: tickerScroll 20s linear infinite; font-size: 12px; font-weight: 700; color: #f3e8ff;
   }
   .ticker-track span { padding-right: 48px; }
+  .top-ticker-link:hover .ticker-track { animation-play-state: paused; }
   @keyframes tickerScroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
@@ -563,6 +626,7 @@ function renderAdminHtml() {
   .btn-emerald { background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16; }
   .btn-amber { background: #f59e0b; color: #1c1917; }
   .btn-red { background: #ef4444; color: #fff; }
+  .btn-dark-red { background: #991b1b; color: #fff; border: 1px solid rgba(248, 113, 113, 0.45); }
   .btn-slate { background: #262d47; color: #fff; }
   pre {
     margin: 0; padding: 12px; border-radius: 12px; background: #09090f;
@@ -580,19 +644,24 @@ function renderAdminHtml() {
 <body>
   <a class="top-ticker-link" href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" target="_blank" rel="noopener">
     <div class="ticker-track">
-      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
-      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
+      <span>✦ ${escapeHtml(highlightsLine)}</span>
+      <span>✦ ${escapeHtml(highlightsLine)}</span>
     </div>
   </a>
   <div class="wrap">
     <div class="card">
       <h1>ShanFlow Pro Membership Admin</h1>
-      <p>7, 15, 30, 90, 180, 365 ya Custom Days ke saath Pro membership activate, extend, renew, revoke aur track karein.</p>
+      <p>7, 15, 30, 90, 180, 365 ya Custom Days ke saath Pro membership activate, extend, renew, revoke, delete aur track karein.</p>
       <div class="grid">
         <div>
           <label for="secret">Admin Secret</label>
           <input id="secret" type="password" placeholder="Enter admin secret" autocomplete="off" />
         </div>
+        <div>
+          <label for="highlightsInput">Daily Highlights Line (Live Marquee)</label>
+          <input id="highlightsInput" type="text" value="${escapeHtml(highlightsLine)}" placeholder="Aaj ka naya update ya offer likhein..." />
+        </div>
+        <button class="btn-emerald" id="saveHighlightsBtn" type="button">Update Daily Highlights</button>
         <div>
           <label>Quick Duration Presets</label>
           <div class="presets">
@@ -640,8 +709,9 @@ function renderAdminHtml() {
         </div>
         <div class="two">
           <button class="btn-red" id="revokeBtn" type="button">Revoke Membership</button>
-          <button class="btn-emerald" id="listBtn" type="button">View Active / Expired</button>
+          <button class="btn-dark-red" id="deleteBtn" type="button">Delete Key</button>
         </div>
+        <button class="btn-emerald" id="listBtn" type="button">View Active / Expired</button>
         <pre id="out">Ready...</pre>
       </div>
     </div>
@@ -652,6 +722,7 @@ function renderAdminHtml() {
   </div>
   <script>
     const secretEl = document.getElementById("secret");
+    const highlightsEl = document.getElementById("highlightsInput");
     const daysEl = document.getElementById("days");
     const planEl = document.getElementById("plan");
     const devIdEl = document.getElementById("devId");
@@ -697,6 +768,17 @@ function renderAdminHtml() {
       }
     }
 
+    document.getElementById("saveHighlightsBtn").addEventListener("click", async () => {
+      const val = highlightsEl.value.trim();
+      if (!val) return (outEl.textContent = "Pehle Highlights text likhein.");
+      const data = await callAdmin({ action: "set_highlights", highlights_line: val });
+      if (data && data.ok) {
+        document.querySelectorAll(".ticker-track span").forEach(el => {
+          el.textContent = "✦ " + val;
+        });
+      }
+    });
+
     document.getElementById("createBtn").addEventListener("click", async () => {
       const data = await callAdmin({
         action: "create",
@@ -740,6 +822,13 @@ function renderAdminHtml() {
       callAdmin({ action: "revoke", license_key: key });
     });
 
+    document.getElementById("deleteBtn").addEventListener("click", () => {
+      const key = keyEl.value.trim().toUpperCase();
+      if (!key) return (outEl.textContent = "Key darj karein.");
+      if (!confirm("Kya aap waqai " + key + " ko hamesha ke liye delete karna chahte hain?")) return;
+      callAdmin({ action: "delete", license_key: key });
+    });
+
     document.getElementById("listBtn").addEventListener("click", async () => {
       const data = await callAdmin({ action: "list" });
       if (!data || !data.ok) return;
@@ -767,7 +856,8 @@ function renderAdminHtml() {
 </body>
 </html>`;
 }
-function renderPortalHtml(downloads) {
+
+function renderPortalHtml(downloads, highlightsLine) {
   const planCardsHtml = APP_META.plans
     .map((p) => {
       const featuresList = p.features
@@ -1109,8 +1199,8 @@ function renderPortalHtml(downloads) {
 <body>
   <a class="top-ticker-link" href="${escapeHtml(WHATSAPP_CHANNEL_URL)}" target="_blank" rel="noopener">
     <div class="ticker-track">
-      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
-      <span>✦ ${escapeHtml(TOP_TICKER_TEXT)}</span>
+      <span>✦ ${escapeHtml(highlightsLine)}</span>
+      <span>✦ ${escapeHtml(highlightsLine)}</span>
     </div>
   </a>
   <header class="topbar">
