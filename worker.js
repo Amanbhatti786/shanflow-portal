@@ -18,7 +18,7 @@ const APP_META = {
     "Grow your audience, save time, and run safe, human-paced workflows automatically. ShanFlow supports TikTok and TikTok Lite with configurable speed limits, cooldown guards, and device-bound license keys.",
   version: "v1.0.3",
   build: "Build #1",
-  fileName: "ShanFlow-1.0.+2.apk",
+  fileName: "ShanFlow-1.0.3.apk",
   fileSize: "18.4 MB",
   minOs: "Android 8.0+",
   arch: "ARM64 / Universal",
@@ -28,7 +28,7 @@ const APP_META = {
   securitySpec: "Device-Bound + Offline Grace",
   sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   apkUrl:
-    "https://https://github.com/Amanbhatti786/shanflow-portal/releases/download/v1.0.3/app-release.apk",
+    "https://github.com/Amanbhatti786/shanflow-portal/releases/download/v1.0.3/app-release.apk",
   whatsappNumber: "923273301853",
   whatsappChannelUrl: WHATSAPP_CHANNEL_URL,
   supportHours: "10:00 AM – 11:00 PM PKT",
@@ -83,7 +83,7 @@ const APP_META = {
   ],
   releases: [
     {
-      version: "v1.0.0",
+      version: "v1.0.3",
       build: "Build #1",
       date: "2026-11-30",
       size: "18.4 MB",
@@ -1032,6 +1032,39 @@ function renderPortalHtml(downloads, highlightsLine) {
     white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex;
     align-items: center; justify-content: center; gap: 5px;
   }
+  /* Google Play Store style Install button */
+  .play-install-btn {
+    flex: 1 1 230px;
+    background: #01875f;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 22px;
+    min-height: 48px;
+    font-weight: 600;
+    font-size: 14.5px;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 2px 6px rgba(1, 135, 95, 0.38);
+    transition: background 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+  }
+  .play-install-btn:hover {
+    background: #056f4f;
+    box-shadow: 0 4px 12px rgba(1, 135, 95, 0.45);
+  }
+  .play-install-btn:active {
+    transform: scale(0.985);
+  }
+  .play-install-meta {
+    font-size: 11.5px;
+    font-weight: 500;
+    opacity: 0.9;
+  }
   .btn-emerald-cta {
     background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16;
     border: none; border-radius: 12px; padding: 11px 14px; font-weight: 800; font-size: 13px;
@@ -1100,7 +1133,6 @@ function renderPortalHtml(downloads, highlightsLine) {
   body.light .metric-val { color: var(--text); }
   .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cta-stack { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-  .cta-main { flex: 1 1 210px; padding: 12px 14px; font-size: 13.5px; white-space: normal; }
   .hash-bar {
     margin-top: 14px; padding: 10px 12px; border-radius: 14px;
     background: var(--bg-elev); border: 1px solid var(--border);
@@ -1215,7 +1247,6 @@ function renderPortalHtml(downloads, highlightsLine) {
         </a>
         <div class="nav-right">
           <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle Theme">☀</button>
-          <a class="btn-primary" href="/download" onclick="bumpCount()">⬇ Download APK</a>
         </div>
       </div>
       <nav class="tabs-bar" aria-label="Primary Sections">
@@ -1269,10 +1300,12 @@ function renderPortalHtml(downloads, highlightsLine) {
           </div>
 
           <div class="cta-stack">
-            <a class="btn-primary cta-main" href="/download" onclick="bumpCount()">
-              ⬇ Download ${escapeHtml(APP_META.brand)} ${escapeHtml(
-    APP_META.version
-  )} APK
+            <a class="play-install-btn" href="/download" onclick="bumpCount()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 20.5v-17c0-.83.94-1.3 1.6-.8l14 8.5c.6.37.6 1.23 0 1.6l-14 8.5c-.66.5-1.6.03-1.6-.8z"/>
+              </svg>
+              <span>Install</span>
+              <span class="play-install-meta">(${escapeHtml(APP_META.version)} • ${escapeHtml(APP_META.fileSize)})</span>
             </a>
             <button class="btn-outline" onclick="openTab('pricing')">View Pricing Plans →</button>
           </div>
